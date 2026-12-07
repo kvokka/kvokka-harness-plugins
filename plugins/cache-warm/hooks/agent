@@ -1,11 +1,13 @@
 #!/bin/sh
 # PreToolUse hook of Claude's Agent tool. Only Claude's manifest names hooks/claude.json, which wires it: Codex has
 # no Agent tool. A subagent in the foreground blocks its caller, with no model request, until it ends, however long
-# past the cache's lifetime, and no check can interrupt it: a call with run_in_background false is refused (without
-# it the subagent runs in the background, and the caller checks on it as prompt.md says).
+# past the cache's lifetime, and no check can interrupt it: a call with run_in_background false is refused. Without
+# the parameter a session's call runs in the background, but a subagent's own call (agent_id set) of a session with
+# no terminal (the SDK, -p) runs in the foreground, so a subagent's call is refused unless it asks for the background.
 set -eu
 command -v jq >/dev/null 2>&1 || { echo "cache-warm: jq is not on the PATH; install it: mise use -g jq" >&2; exit 1; }
-jq -e '.tool_input.run_in_background == false' >/dev/null || exit 0
+jq -e '.tool_input.run_in_background as $bg | $bg == false or (.agent_id != null and $bg != true)' >/dev/null || exit 0
 jq -nc '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny",
   permissionDecisionReason: ("cache-warm: a subagent in the foreground blocks you until it ends, with no request to"
-    + " keep your prompt cache. Launch it again in the background and check on it as your cache rule says.")}}'
+    + " keep your prompt cache. Launch it again in the background (run_in_background true) and check on it as"
+    + " your cache rule says.")}}'

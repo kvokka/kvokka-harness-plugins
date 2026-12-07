@@ -29,3 +29,12 @@ for bg in '' ',"run_in_background":true'; do
   out=$(pre "$bg")
   [ -z "$out" ] || { echo "denied a background subagent: $out"; exit 1; }
 done
+# A subagent's own call (agent_id) runs in the foreground without the parameter in a session with no terminal.
+sub() { agent "{\"hook_event_name\":\"PreToolUse\",\"agent_id\":\"a1\",\"tool_name\":\"Agent\",
+  \"tool_input\":{\"prompt\":\"p\"$1}}"; }
+for fg in '' ',"run_in_background":false'; do
+  out=$(sub "$fg")
+  [ "$(printf '%s' "$out" | jq -r .hookSpecificOutput.permissionDecision)" = deny ] || { echo "not denied: $out"; exit 1; }
+done
+out=$(sub ',"run_in_background":true')
+[ -z "$out" ] || { echo "denied a subagent's background call: $out"; exit 1; }

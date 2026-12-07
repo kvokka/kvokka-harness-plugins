@@ -15,8 +15,10 @@ about ten lifetimes.
 Claude's `Agent` tool in the foreground blocks its caller until the subagent ends, with no model request in between
 and no way to check, so the cache expires with any subagent that outlasts it. So in Claude, for a session and its
 subagents alike, a call of `Agent` with `run_in_background: false` is refused, with the reason to launch it again in
-the background (without the parameter it runs in the background). How to check on it then is the harness's own
-business: its notifications and monitors, as the note asks.
+the background. Without the parameter a session's call runs in the background, but a subagent's own call in a
+session with no terminal (the SDK, `-p`) runs in the foreground, so a subagent's call is refused unless it asks for
+the background. How to check on it then is the harness's own business: its notifications and monitors, as the note
+asks.
 
 This hook is in [hooks/claude.json](hooks/claude.json), which only the Claude manifest names (`"hooks"` in
 `.claude-plugin/plugin.json`; Claude loads `hooks/hooks.json` as well). Codex has no `Agent` tool and loads
