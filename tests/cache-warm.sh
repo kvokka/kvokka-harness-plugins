@@ -1,8 +1,7 @@
 #!/bin/sh
 # cache-warm: the note joins the context of a session and of a subagent with the cache's lifetime in it; a lifetime
-# that is no number of minutes, and a missing jq, fail with a reason. Claude's Agent tool: a subagent in the
-# foreground is refused, one in the background gets the command that waits for it, and that command returns once a
-# subagent has ended or after its time.
+# that is no number of minutes, and a missing jq, fail with a reason. Claude only: a subagent and a command whose
+# timeout outlasts the cache are refused in the foreground, and the end of a turn is held while background work runs.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)/plugins/cache-warm
 note() { printf '{"hook_event_name":"%s","session_id":"s"}' "$1" | "$root/hooks/context"; }
@@ -38,3 +37,45 @@ for fg in '' ',"run_in_background":false'; do
 done
 out=$(sub ',"run_in_background":true')
 [ -z "$out" ] || { echo "denied a subagent's background call: $out"; exit 1; }
+
+bash_hook() { printf '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"c"%s}}' "$1" |
+  "$root/hooks/bash"; }
+out=$(bash_hook ',"timeout":600000')
+[ "$(printf '%s' "$out" | jq -r .hookSpecificOutput.permissionDecision)" = deny ] || { echo "not denied: $out"; exit 1; }
+case $out in *"at most 270000 ms"*) ;; *) echo "no limit: $out"; exit 1 ;; esac
+for ok in '' ',"timeout":270000' ',"timeout":600000,"run_in_background":true'; do
+  out=$(bash_hook "$ok")
+  [ -z "$out" ] || { echo "denied $ok: $out"; exit 1; }
+done
+out=$(CACHE_WARM_TTL=60 bash_hook ',"timeout":600000')
+[ -z "$out" ] || { echo "denied under an hour's cache: $out"; exit 1; }
+
+# The Stop hook, with a transcript whose last model request was at `$1` and the tasks `$2`.
+TMPDIR=$(mktemp -d)
+export TMPDIR
+transcript=$TMPDIR/t.jsonl
+stop() {
+  printf '{"type":"assistant","timestamp":"%s"}\n' "$1" >"$transcript"
+  printf '{"hook_event_name":"Stop","session_id":"s","transcript_path":"%s","stop_hook_active":false,
+    "background_tasks":[%s]}' "$transcript" "$2" | "$root/hooks/stop"
+}
+agent_task='{"id":"a1","type":"subagent","status":"running","description":"d"}'
+long_ago=$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M:%S.000Z)
+for tasks in '' '{"id":"m1","type":"monitor","status":"running","description":"d"}' \
+  '{"id":"b1","type":"shell","status":"running","description":"a server"}'; do
+  out=$(stop "$long_ago" "$tasks")
+  [ -z "$out" ] || { echo "held with no work: $out"; exit 1; }
+done
+out=$(stop "$long_ago" "$agent_task")
+[ "$(printf '%s' "$out" | jq -r .decision)" = block ] || { echo "not held: $out"; exit 1; }
+case $out in *"one tool call"*) ;; *) echo "no reason: $out"; exit 1 ;; esac
+# Ten lifetimes after the first hold the turn ends.
+echo $(($(date +%s) - 3001)) >"$TMPDIR/cache-warm-s"
+out=$(stop "$long_ago" "$agent_task")
+[ -z "$out" ] || { echo "held past ten lifetimes: $out"; exit 1; }
+# A task that ends during the hold ends it.
+start=$(date +%s)
+(sleep 1; printf '{"type":"queue-operation","operation":"enqueue","content":"<task-id>a1</task-id>"}\n' >>"$transcript") &
+out=$(stop "$(date -u +%Y-%m-%dT%H:%M:%S.000Z)" "$agent_task")
+[ -z "$out" ] || { echo "held past the task's end: $out"; exit 1; }
+[ $(($(date +%s) - start)) -lt 15 ] || { echo "the task's end was seen late"; exit 1; }

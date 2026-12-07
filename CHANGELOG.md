@@ -113,6 +113,16 @@ The repository is tagged `vMAJOR.MINOR.PATCH` for the hooks of its `.pre-commit-
 
 ## cache-warm
 
+### 0.3.0
+
+- Claude only: the end of a main session's turn is held while a subagent it started in the background runs; its end
+  lets the turn end, and a minute before the cache expires the agent is sent back to check with a tool call. After
+  ten lifetimes of holding the cache is let go.
+- Claude only: a `Bash` call in the foreground with a `timeout` longer than the cache's lifetime less half a minute is
+  refused.
+- The note asks for a check with one tool call when the agent is sent back, instead of promising the harness's
+  checks after the turn's end.
+
 ### 0.2.0
 
 - The note says that a subagent or command in the foreground is a wait no check can interrupt, that the checks go on

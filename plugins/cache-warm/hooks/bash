@@ -1,0 +1,15 @@
+#!/bin/sh
+# PreToolUse hook of Claude's Bash tool, in a session and in its subagents. A command in the foreground blocks its
+# caller with no model request until it returns, so one whose timeout outlasts the cache makes the next request write
+# the whole context again. A call that asks for a longer timeout and not for the background is refused. Claude moves a
+# command that reaches its timeout to the background, so the limit cuts no work short.
+set -eu
+ttl=$("${0%/*}/ttl")
+limit=$((ttl * 60 - 30))
+jq -e --argjson ms "$((limit * 1000))" '.tool_input.run_in_background != true and (.tool_input.timeout // 0) > $ms' \
+  >/dev/null || exit 0
+jq -nc --arg s "$limit" --arg ms "$((limit * 1000))" --arg ttl "$ttl" '{hookSpecificOutput: {
+  hookEventName: "PreToolUse", permissionDecision: "deny",
+  permissionDecisionReason: ("cache-warm: a command in the foreground longer than " + $s + " s outlives your prompt"
+    + " cache (" + $ttl + " minutes). Give it a timeout of at most " + $ms + " ms (a command that reaches it moves to"
+    + " the background), or run it in the background and check on it.")}}'
