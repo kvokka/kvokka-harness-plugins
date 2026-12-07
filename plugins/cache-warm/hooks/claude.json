@@ -2,9 +2,6 @@
   "hooks": {
     "PreToolUse": [
       { "matcher": "Agent", "hooks": [{ "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/agent\"" }] }
-    ],
-    "PostToolUse": [
-      { "matcher": "Agent", "hooks": [{ "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/agent\"" }] }
     ]
   }
 }

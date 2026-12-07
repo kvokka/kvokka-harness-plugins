@@ -29,30 +29,3 @@ for bg in '' ',"run_in_background":true'; do
   out=$(pre "$bg")
   [ -z "$out" ] || { echo "denied a background subagent: $out"; exit 1; }
 done
-transcripts=$(mktemp -d)
-post='{"hook_event_name":"PostToolUse","tool_name":"Agent","tool_input":{"prompt":"p"},
-  "tool_response":{"status":"async_launched","outputFile":"'"$transcripts"'/a b.output"}}'
-out=$(agent "$post" | jq -r .hookSpecificOutput.additionalContext)
-case $out in *"/bin/wait-agents' 270 '$transcripts/a b.output'"*"timeout of 330000 ms"*) ;; *) echo "$out"; exit 1 ;; esac
-case $out in *"make no other check"*"only the wait is left"*) ;; *) echo "$out"; exit 1 ;; esac
-out=$(printf '%s' "$post" | CACHE_WARM_TTL=60 "$root/hooks/agent" | jq -r .hookSpecificOutput.additionalContext)
-case $out in *"' 540 '"*"timeout of 600000 ms"*) ;; *) echo "not capped: $out"; exit 1 ;; esac
-out=$(agent '{"hook_event_name":"PostToolUse","tool_name":"Agent","tool_response":{"status":"completed"}}')
-[ -z "$out" ] || { echo "context for a subagent that ended: $out"; exit 1; }
-
-msg() { printf '{"type":"%s","uuid":"%s","message":{"stop_reason":%s}}\n' "$1" "$2" "$3"; }
-{ msg user u1 null; msg assistant a1 '"tool_use"'; msg user u2 null; echo '{"type":"attachment"}'; } \
-  >"$transcripts/running"
-{ msg assistant a1 '"tool_use"'; msg user u1 null; msg assistant a2 '"end_turn"'; echo '{"type":"attachment"}'; } \
-  >"$transcripts/ended"
-out=$("$root/bin/wait-agents" 1 "$transcripts/running" "$transcripts/missing")
-[ "$out" = "still running: $transcripts/running $transcripts/missing" ] || { echo "$out"; exit 1; }
-start=$(date +%s)
-out=$("$root/bin/wait-agents" 30 "$transcripts/running" "$transcripts/ended")
-[ "$out" = "ended: $transcripts/ended" ] && [ $(($(date +%s) - start)) -lt 5 ] || { echo "$out"; exit 1; }
-# An end is reported once; the next end of the same subagent, once it has resumed, is reported again.
-out=$("$root/bin/wait-agents" 1 "$transcripts/ended")
-[ "$out" = "still running: $transcripts/ended" ] || { echo "reported twice: $out"; exit 1; }
-{ msg user u2 null; msg assistant a3 '"end_turn"'; } >>"$transcripts/ended"
-out=$("$root/bin/wait-agents" 1 "$transcripts/ended")
-[ "$out" = "ended: $transcripts/ended" ] || { echo "a later end missed: $out"; exit 1; }

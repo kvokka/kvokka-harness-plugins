@@ -1,33 +1,11 @@
 #!/bin/sh
-# PreToolUse and PostToolUse hook of Claude's Agent tool. Only Claude's manifest names hooks/claude.json, which wires
-# it: Codex has no Agent tool. A subagent in the foreground blocks its caller, with no model request, until it ends,
-# however long past the cache's lifetime: a call with run_in_background false is refused (without it the subagent
-# runs in the background). A subagent in the background gets the command that waits for it, at most one lifetime
-# less half a minute, the longest wait of prompt.md.
+# PreToolUse hook of Claude's Agent tool. Only Claude's manifest names hooks/claude.json, which wires it: Codex has
+# no Agent tool. A subagent in the foreground blocks its caller, with no model request, until it ends, however long
+# past the cache's lifetime, and no check can interrupt it: a call with run_in_background false is refused (without
+# it the subagent runs in the background, and the caller checks on it as prompt.md says).
 set -eu
 command -v jq >/dev/null 2>&1 || { echo "cache-warm: jq is not on the PATH; install it: mise use -g jq" >&2; exit 1; }
-input=$(cat)
-case $(printf '%s' "$input" | jq -r .hook_event_name) in
-  PreToolUse)
-    printf '%s' "$input" | jq -e '.tool_input.run_in_background == false' >/dev/null || exit 0
-    jq -nc '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny",
-      permissionDecisionReason: ("cache-warm: a subagent in the foreground blocks you until it ends, and your prompt"
-        + " cache expires meanwhile. Launch it again in the background; you will be told how to wait for it.")}}'
-    ;;
-  PostToolUse)
-    file=$(printf '%s' "$input" | jq -r '.tool_response.outputFile // empty')
-    [ -n "$file" ] || exit 0
-    # The Bash tool stops a foreground command after 10 minutes at most.
-    wait=$(( ${CACHE_WARM_TTL:-5} * 60 - 30 ))
-    [ "$wait" -le 540 ] || wait=540
-    jq -nc --arg cmd "$(cd "$(dirname "$0")/.." && pwd)/bin/wait-agents" --arg file "$file" --argjson wait "$wait" \
-      '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: ("cache-warm: wait for your background"
-        + " subagents within your turn: run \($cmd | @sh) \($wait) \($file | @sh) with Bash in the foreground and a"
-        + " timeout of \(($wait + 60) * 1000) ms, the output_file of each of your other running subagents added. It"
-        + " prints one line, never the transcript, once some of them have ended or after \($wait) seconds. Take the"
-        + " result of each ended one from its notification, and run it again with those still running. Each run is"
-        + " the check your cache rule asks for: make no other check of these subagents (no Monitor, no sleep, no"
-        + " reading their files). Work you still have goes first, as every request renews the cache; run this when"
-        + " only the wait is left.")}}'
-    ;;
-esac
+jq -e '.tool_input.run_in_background == false' >/dev/null || exit 0
+jq -nc '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny",
+  permissionDecisionReason: ("cache-warm: a subagent in the foreground blocks you until it ends, with no request to"
+    + " keep your prompt cache. Launch it again in the background and check on it as your cache rule says.")}}'

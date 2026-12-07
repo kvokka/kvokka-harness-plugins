@@ -115,10 +115,9 @@ The repository is tagged `vMAJOR.MINOR.PATCH` for the hooks of its `.pre-commit-
 
 ### 0.2.0
 
-- The note says that a subagent or command in the foreground is a wait no check can interrupt, that ending the turn
-  while background work runs is silence too, and that its checks are not the polling other instructions forbid.
-- Claude only: a call of the `Agent` tool with `run_in_background: false` is refused, and a subagent launched in the
-  background gives its caller the command that waits for it, `bin/wait-agents`, within the cache's lifetime.
+- The note says that a subagent or command in the foreground is a wait no check can interrupt, that the checks go on
+  after the turn's end, and that they are not the polling other instructions forbid.
+- Claude only: a call of the `Agent` tool with `run_in_background: false` is refused.
 
 ### 0.1.0
 
