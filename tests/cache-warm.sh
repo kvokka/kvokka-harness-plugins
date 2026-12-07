@@ -9,10 +9,10 @@ note() { printf '{"hook_event_name":"%s","session_id":"s"}' "$1" | "$root/hooks/
 for event in SessionStart SubagentStart; do
   out=$(note "$event")
   [ "$(printf '%s' "$out" | jq -r .hookSpecificOutput.hookEventName)" = "$event" ] || { echo "$out"; exit 1; }
-  case $out in *"lives 5 minutes"*"longer than 4 minutes"*"After 50 minutes"*) ;; *) echo "$out"; exit 1 ;; esac
+  case $out in *"lives 5 minutes"*"longer than 4.5 minutes"*"After 50 minutes"*) ;; *) echo "$out"; exit 1 ;; esac
 done
 out=$(CACHE_WARM_TTL=30 note SessionStart)
-case $out in *"lives 30 minutes"*"longer than 29 minutes"*"After 300 minutes"*) ;; *) echo "$out"; exit 1 ;; esac
+case $out in *"lives 30 minutes"*"longer than 29.5 minutes"*"After 300 minutes"*) ;; *) echo "$out"; exit 1 ;; esac
 case $out in *'{'[a-z]*'}'*) echo "a placeholder is left: $out"; exit 1 ;; esac
 for bad in 5m 1 0; do
   if out=$(CACHE_WARM_TTL=$bad note SessionStart 2>&1); then echo "accepted $bad"; exit 1; fi
@@ -33,7 +33,7 @@ transcripts=$(mktemp -d)
 post='{"hook_event_name":"PostToolUse","tool_name":"Agent","tool_input":{"prompt":"p"},
   "tool_response":{"status":"async_launched","outputFile":"'"$transcripts"'/a b.output"}}'
 out=$(agent "$post" | jq -r .hookSpecificOutput.additionalContext)
-case $out in *"/bin/wait-agents' 240 '$transcripts/a b.output'"*"timeout of 300000 ms"*) ;; *) echo "$out"; exit 1 ;; esac
+case $out in *"/bin/wait-agents' 270 '$transcripts/a b.output'"*"timeout of 330000 ms"*) ;; *) echo "$out"; exit 1 ;; esac
 out=$(printf '%s' "$post" | CACHE_WARM_TTL=60 "$root/hooks/agent" | jq -r .hookSpecificOutput.additionalContext)
 case $out in *"' 540 '"*"timeout of 600000 ms"*) ;; *) echo "not capped: $out"; exit 1 ;; esac
 out=$(agent '{"hook_event_name":"PostToolUse","tool_name":"Agent","tool_response":{"status":"completed"}}')

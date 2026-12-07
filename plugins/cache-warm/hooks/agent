@@ -3,7 +3,7 @@
 # it: Codex has no Agent tool. A subagent in the foreground blocks its caller, with no model request, until it ends,
 # however long past the cache's lifetime: a call with run_in_background false is refused (without it the subagent
 # runs in the background). A subagent in the background gets the command that waits for it, at most one lifetime
-# less a minute, the longest wait of prompt.md.
+# less half a minute, the longest wait of prompt.md.
 set -eu
 command -v jq >/dev/null 2>&1 || { echo "cache-warm: jq is not on the PATH; install it: mise use -g jq" >&2; exit 1; }
 input=$(cat)
@@ -18,7 +18,7 @@ case $(printf '%s' "$input" | jq -r .hook_event_name) in
     file=$(printf '%s' "$input" | jq -r '.tool_response.outputFile // empty')
     [ -n "$file" ] || exit 0
     # The Bash tool stops a foreground command after 10 minutes at most.
-    wait=$(( (${CACHE_WARM_TTL:-5} - 1) * 60 ))
+    wait=$(( ${CACHE_WARM_TTL:-5} * 60 - 30 ))
     [ "$wait" -le 540 ] || wait=540
     jq -nc --arg cmd "$(cd "$(dirname "$0")/.." && pwd)/bin/wait-agents" --arg file "$file" --argjson wait "$wait" \
       '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: ("cache-warm: wait for your background"
