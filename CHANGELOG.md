@@ -125,3 +125,11 @@ The repository is tagged `vMAJOR.MINOR.PATCH` for the hooks of its `.pre-commit-
 - Tell each Claude or Codex session and subagent how long its prompt cache lives (`CACHE_WARM_TTL`) and to keep it
   warm while it waits: no wait longer than the lifetime, long work in the background, and no checks past ten
   lifetimes.
+
+## warm-worktrees
+
+### 0.1.0
+
+- A Claude worktree (`isolation: "worktree"`, `EnterWorktree`) goes to `~/.t3/worktrees/<repository>/<name>` on the
+  commit of the session's checkout, with a copy-on-write clone of its cargo `target/`; its removal drops the
+  worktree and its branch, unless the branch has commits on no other ref.
