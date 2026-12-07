@@ -113,6 +113,13 @@ The repository is tagged `vMAJOR.MINOR.PATCH` for the hooks of its `.pre-commit-
 
 ## cache-warm
 
+### 0.2.0
+
+- The note says that a subagent or command in the foreground is a wait no check can interrupt, that the checks go on
+  after the turn's end, and that they are not the polling other instructions forbid.
+- Claude only: a call of the `Agent` tool with `run_in_background: false` is refused, and a subagent's call that does
+  not ask for the background.
+
 ### 0.1.0
 
 - Tell each Claude or Codex session and subagent how long its prompt cache lives (`CACHE_WARM_TTL`) and to keep it

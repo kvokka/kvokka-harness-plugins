@@ -1,19 +1,40 @@
 #!/bin/sh
 # cache-warm: the note joins the context of a session and of a subagent with the cache's lifetime in it; a lifetime
-# that is no number of minutes, and a missing jq, fail with a reason.
+# that is no number of minutes, and a missing jq, fail with a reason. Claude's Agent tool: a subagent in the
+# foreground is refused, one in the background gets the command that waits for it, and that command returns once a
+# subagent has ended or after its time.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)/plugins/cache-warm
 note() { printf '{"hook_event_name":"%s","session_id":"s"}' "$1" | "$root/hooks/context"; }
 for event in SessionStart SubagentStart; do
   out=$(note "$event")
   [ "$(printf '%s' "$out" | jq -r .hookSpecificOutput.hookEventName)" = "$event" ] || { echo "$out"; exit 1; }
-  case $out in *"lives 5 minutes"*"longer than 4 minutes"*"After 50 minutes"*) ;; *) echo "$out"; exit 1 ;; esac
+  case $out in *"lives 5 minutes"*"longer than 4.5 minutes"*"After 50 minutes"*) ;; *) echo "$out"; exit 1 ;; esac
 done
 out=$(CACHE_WARM_TTL=30 note SessionStart)
-case $out in *"lives 30 minutes"*"longer than 29 minutes"*"After 300 minutes"*) ;; *) echo "$out"; exit 1 ;; esac
+case $out in *"lives 30 minutes"*"longer than 29.5 minutes"*"After 300 minutes"*) ;; *) echo "$out"; exit 1 ;; esac
 case $out in *'{'[a-z]*'}'*) echo "a placeholder is left: $out"; exit 1 ;; esac
 for bad in 5m 1 0; do
   if out=$(CACHE_WARM_TTL=$bad note SessionStart 2>&1); then echo "accepted $bad"; exit 1; fi
 done
 if out=$(echo '{}' | PATH="$(mktemp -d)" /bin/sh "$root/hooks/context" 2>&1); then echo "ran without jq"; exit 1; fi
 case $out in *"mise use -g jq"*) ;; *) echo "no reason: $out"; exit 1 ;; esac
+
+agent() { printf '%s' "$1" | "$root/hooks/agent"; }
+pre() { agent "{\"hook_event_name\":\"PreToolUse\",\"tool_name\":\"Agent\",\"tool_input\":{\"prompt\":\"p\"$1}}"; }
+out=$(pre ',"run_in_background":false')
+[ "$(printf '%s' "$out" | jq -r .hookSpecificOutput.permissionDecision)" = deny ] || { echo "not denied: $out"; exit 1; }
+case $out in *"in the background"*) ;; *) echo "no reason: $out"; exit 1 ;; esac
+for bg in '' ',"run_in_background":true'; do
+  out=$(pre "$bg")
+  [ -z "$out" ] || { echo "denied a background subagent: $out"; exit 1; }
+done
+# A subagent's own call (agent_id) runs in the foreground without the parameter in a session with no terminal.
+sub() { agent "{\"hook_event_name\":\"PreToolUse\",\"agent_id\":\"a1\",\"tool_name\":\"Agent\",
+  \"tool_input\":{\"prompt\":\"p\"$1}}"; }
+for fg in '' ',"run_in_background":false'; do
+  out=$(sub "$fg")
+  [ "$(printf '%s' "$out" | jq -r .hookSpecificOutput.permissionDecision)" = deny ] || { echo "not denied: $out"; exit 1; }
+done
+out=$(sub ',"run_in_background":true')
+[ -z "$out" ] || { echo "denied a subagent's background call: $out"; exit 1; }

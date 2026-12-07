@@ -8,7 +8,7 @@ case $ttl in
   '' | *[!0-9]* | 0 | 1) echo "cache-warm: CACHE_WARM_TTL must be a number of minutes, 2 or more: $ttl" >&2; exit 1 ;;
 esac
 event=$(jq -r .hook_event_name)
-jq -Rsc --arg e "$event" --arg ttl "$ttl" --arg slice "$((ttl - 1))" --arg limit "$((ttl * 10))" \
+jq -Rsc --arg e "$event" --arg ttl "$ttl" --arg slice "$((ttl - 1)).5" --arg limit "$((ttl * 10))" \
   '{hookSpecificOutput: {hookEventName: $e,
     additionalContext: (gsub("\\{ttl\\}"; $ttl) | gsub("\\{slice\\}"; $slice) | gsub("\\{limit\\}"; $limit))}}' \
   "$(dirname "$0")/../prompt.md"

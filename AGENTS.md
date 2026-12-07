@@ -12,6 +12,7 @@ own `README.md`; how to install them is in the root `README.md`.
 plugins/<name>/.claude-plugin/plugin.json  Claude manifest
 plugins/<name>/.codex-plugin/plugin.json   Codex manifest (needs "interface": {"displayName": ...})
 plugins/<name>/hooks/hooks.json            hooks of both harnesses; commands use ${CLAUDE_PLUGIN_ROOT}
+plugins/<name>/hooks/claude.json           hooks of Claude only, named by "hooks" in the Claude manifest
 plugins/<name>/...                         scripts, prompts, skills, .mcp.json
 bin/codex-trusted                          the temporary Codex trust wrapper
 tests/run                                  the test runner; tests/<name>.sh and tests/*.py are its tests
