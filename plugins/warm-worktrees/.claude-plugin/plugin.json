@@ -1,0 +1,13 @@
+{
+  "name": "warm-worktrees",
+  "version": "0.1.0",
+  "description": "A subagent's worktree goes beside T3's worktrees, with a copy-on-write clone of the cargo build of the session's checkout.",
+  "author": {
+    "name": "kvokka"
+  },
+  "license": "MIT",
+  "hooks": {
+    "WorktreeCreate": [{ "hooks": [{ "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/worktree\"" }] }],
+    "WorktreeRemove": [{ "hooks": [{ "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/worktree\"" }] }]
+  }
+}

@@ -34,6 +34,11 @@
       "name": "cache-warm",
       "source": "./plugins/cache-warm",
       "description": "Tells each agent and subagent how long its prompt cache lives and to keep it warm while it waits."
+    },
+    {
+      "name": "warm-worktrees",
+      "source": "./plugins/warm-worktrees",
+      "description": "A subagent's worktree goes beside T3's worktrees, with a copy-on-write clone of the cargo build of the session's checkout."
     }
   ]
 }

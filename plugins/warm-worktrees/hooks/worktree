@@ -1,0 +1,35 @@
+#!/bin/sh
+# WorktreeCreate and WorktreeRemove hook of Claude. A new worktree (a subagent's `isolation: "worktree"`, or
+# EnterWorktree) goes to ~/.t3/worktrees/<repository>/<name>, beside T3's worktrees, on the commit of the session's
+# checkout, with a copy-on-write clone of that checkout's cargo `target/`. Removal drops the worktree and its branch,
+# the branch only when no commit is left on it alone.
+set -eu
+command -v jq >/dev/null 2>&1 || { echo "warm-worktrees: jq is not on the PATH; install it: mise use -g jq" >&2; exit 1; }
+input=$(cat)
+field() { printf '%s' "$input" | jq -r "$1"; }
+case $(field .hook_event_name) in
+WorktreeCreate)
+  name=$(field .name)
+  top=$(git -C "$(field .cwd)" rev-parse --show-toplevel)
+  common=$(git -C "$top" rev-parse --path-format=absolute --git-common-dir)
+  dir=$HOME/.t3/worktrees/$(basename "$(dirname "$common")")/$name
+  git -C "$top" worktree add -q -b "worktree-$name" "$dir" HEAD >&2
+  if [ -d "$top/target" ] && ! cp -a --reflink=always "$top/target" "$dir/target" 2>/dev/null; then
+    rm -rf "$dir/target"
+    echo "warm-worktrees: $dir starts without a build: no copy-on-write clone of $top/target on this filesystem" >&2
+  fi
+  printf '%s\n' "$dir"
+  ;;
+WorktreeRemove)
+  dir=$(field .worktree_path)
+  common=$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir)
+  branch=$(git -C "$dir" symbolic-ref -q --short HEAD || true)
+  git --git-dir="$common" worktree remove "$dir"
+  [ -n "$branch" ] || exit 0
+  if [ -z "$(git --git-dir="$common" rev-list -n 1 "$branch" --not --exclude="refs/heads/$branch" --all)" ]; then
+    git --git-dir="$common" branch -q -D "$branch"
+  else
+    echo "warm-worktrees: kept the branch $branch: it has commits on no other ref" >&2
+  fi
+  ;;
+esac
