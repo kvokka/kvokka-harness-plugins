@@ -21,7 +21,9 @@ notification: either way the cache expires. So in Claude, for a session and its 
 - a subagent launched in the background gives its caller the command that waits for it, run with Bash in the
   foreground: [`bin/wait-agents`](bin/wait-agents) `<seconds> <output_file>...` returns once one of the given
   subagents has ended, or after the cache's lifetime less half a minute (9 minutes at most: Bash stops a foreground
-  command after 10), and prints one line. The subagent's notification follows the result.
+  command after 10), and prints one line. The subagent's notification follows the result. Its runs are the
+  agent's only checks of those subagents, so no other check doubles the requests, and it runs only once the agent
+  has nothing else to do, as any request renews the cache.
 
 A subagent has ended once its transcript, the `output_file` of its launch, ends in an assistant message that ended
 its turn. Each end is reported once (`<output_file>.seen` keeps it): a subagent that ends its turn to wait for

@@ -25,6 +25,9 @@ case $(printf '%s' "$input" | jq -r .hook_event_name) in
         + " subagents within your turn: run \($cmd | @sh) \($wait) \($file | @sh) with Bash in the foreground and a"
         + " timeout of \(($wait + 60) * 1000) ms, the output_file of each of your other running subagents added. It"
         + " prints one line, never the transcript, once some of them have ended or after \($wait) seconds. Take the"
-        + " result of each ended one from its notification, and run it again with those still running.")}}'
+        + " result of each ended one from its notification, and run it again with those still running. Each run is"
+        + " the check your cache rule asks for: make no other check of these subagents (no Monitor, no sleep, no"
+        + " reading their files). Work you still have goes first, as every request renews the cache; run this when"
+        + " only the wait is left.")}}'
     ;;
 esac

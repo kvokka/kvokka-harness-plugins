@@ -34,6 +34,7 @@ post='{"hook_event_name":"PostToolUse","tool_name":"Agent","tool_input":{"prompt
   "tool_response":{"status":"async_launched","outputFile":"'"$transcripts"'/a b.output"}}'
 out=$(agent "$post" | jq -r .hookSpecificOutput.additionalContext)
 case $out in *"/bin/wait-agents' 270 '$transcripts/a b.output'"*"timeout of 330000 ms"*) ;; *) echo "$out"; exit 1 ;; esac
+case $out in *"make no other check"*"only the wait is left"*) ;; *) echo "$out"; exit 1 ;; esac
 out=$(printf '%s' "$post" | CACHE_WARM_TTL=60 "$root/hooks/agent" | jq -r .hookSpecificOutput.additionalContext)
 case $out in *"' 540 '"*"timeout of 600000 ms"*) ;; *) echo "not capped: $out"; exit 1 ;; esac
 out=$(agent '{"hook_event_name":"PostToolUse","tool_name":"Agent","tool_response":{"status":"completed"}}')
