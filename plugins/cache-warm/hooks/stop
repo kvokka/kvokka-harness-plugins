@@ -1,0 +1,32 @@
+#!/bin/sh
+# Stop hook of Claude's main session. A session whose turn has ended makes no model request until the end of its
+# background work starts the next turn, so a wait past the cache's lifetime writes the whole context again. While a
+# subagent the session started in the background runs (`background_tasks` of the input), the end of the turn is held:
+# once one of them ends (its notification in the transcript), the turn ends and the notification starts the next one;
+# a minute before the cache expires the agent is sent back to check on them, a request that renews it. After ten
+# lifetimes of holding the cache is let go. A command in the background holds nothing: it may be a server that never
+# ends. Claude ends a turn held eight times in a row with no tool call, so the agent checks with a tool.
+set -eu
+ttl=$("${0%/*}/ttl")
+input=$(cat)
+ids=$(printf '%s' "$input" | jq -r '.background_tasks // [] | .[] | select(.type == "subagent") | .id')
+state=${TMPDIR:-/tmp}/cache-warm-$(printf '%s' "$input" | jq -r .session_id)
+[ -n "$ids" ] || { rm -f "$state"; exit 0; }
+transcript=$(printf '%s' "$input" | jq -r .transcript_path)
+[ -f "$transcript" ] || exit 0
+now=$(date +%s)
+[ -f "$state" ] || echo "$now" >"$state"
+[ $((now - $(cat "$state"))) -lt $((ttl * 600)) ] || { rm -f "$state"; exit 0; }
+
+ends() { printf '%s\n' "$ids" | sed 's|.*|<task-id>&</task-id>|' | grep -c -F -f - "$transcript" || true; }
+before=$(ends)
+last=$(jq -rn 'reduce inputs as $l (0; if $l.type == "assistant"
+  then $l.timestamp | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601 else . end)' "$transcript")
+[ "$last" -gt 0 ] || last=$now
+while [ "$(date +%s)" -lt $((last + ttl * 60 - 60)) ]; do
+  sleep 5
+  [ "$(ends)" -eq "$before" ] || exit 0
+done
+jq -nc --arg n "$(printf '%s\n' "$ids" | wc -l | tr -d ' ')" '{decision: "block", reason: ("cache-warm: " + $n
+  + " of your background subagents still run, and your prompt cache is about to expire. Check on them with one tool call"
+  + " (a line of status), then end your turn again: it is held until a task ends.")}'
