@@ -8,9 +8,9 @@ whose top level has a `t3.json` with a script named `ci`; anywhere else it stays
 one-line reason that says what to do instead:
 
 - the gate: the `ci` script's command with no arguments after it (`./scripts/ci.sh`, `./scripts/ci.sh > log`), and
-  `mise run ci`; the same command with arguments (`./scripts/ci.sh test unit FILTER`) passes, since a project's test
+  `mise run ci` and `mise run ci:*`; the same command with arguments (`./scripts/ci.sh test unit FILTER`) passes, since a project's test
   tasks may go through it;
-- a test task without a filter: `mise run test:NAME` with no `-- FILTER` after it (also `mise r` and `mise test:NAME`);
+- a test task without a filter: `mise run test:NAME` with no `-- FILTER` after it (also `mise r` and `mise test:NAME`), except `test:e2e` and `test:load`;
 - tests outside the tasks, where `mise.toml` defines a `test:` task: `cargo test` (but `cargo test --no-run`) and
   `cargo nextest`;
 - the linter: `cargo clippy` and `mise run lint`.
@@ -18,6 +18,6 @@ one-line reason that says what to do instead:
 It reads every simple command of the line (after `;`, `&&`, `|`, inside `( )`, in a loop) past the words that run
 another command (`timeout`, `env`, `nice`, `time`, `bash`, assignments). It reads words and quotes only: it does not
 expand variables, aliases or functions, look into `sh -c '...'` strings or substitutions, follow a `cd` into another
-repository, or tell the lines of a here-document from commands.
+repository.
 
 Needs `jq`, `git` and `awk`.

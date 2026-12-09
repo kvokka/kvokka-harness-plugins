@@ -13,5 +13,5 @@ gate=$(jq -r 'first(.scripts[]? | select(.name == "ci") | .command) // empty' "$
 command=$(printf '%s' "$input" | jq -r '.tool_input.command | if type == "array" then join(" ") else . // "" end')
 tasks=no
 grep -Eq '^[[:space:]]*\[tasks\.["'\'']?test:' "$top/mise.toml" 2>/dev/null && tasks=yes
-reason=$(printf '%s\n' "$command" | awk -v gate="$gate" -v tasks="$tasks" -f "${0%/*}/parse.awk")
+reason=$(printf '%s\n' "$command" | awk -v gate="$gate" -v tasks="$tasks" -v top="$top" -f "${0%/*}/parse.awk")
 [ -z "$reason" ] || { printf 'gate-guard: %s\n' "$reason" >&2; exit 2; }

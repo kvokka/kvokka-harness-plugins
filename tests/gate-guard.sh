@@ -25,11 +25,40 @@ for cmd in './scripts/ci.sh' 'scripts/ci.sh > /tmp/x.log 2>&1' './scripts/ci.sh;
   'env -i X=1 cargo test' 'cargo test' 'cargo nextest run' 'cargo nextest run --no-run' 'cargo clippy --fix' \
   'mise lint' 'mise run lint' 'echo ok && cargo clippy' '( cargo clippy )' \
   'for x in a b; do cargo clippy; done' 'cd sub; mise run ci'; do deny "$cmd"; done
-for cmd in './scripts/ci.sh test unit foo' 'mise run ci:something' 'mise run test:acceptance -- gcp_' \
+for cmd in './scripts/ci.sh test unit foo' 'mise run test:acceptance -- gcp_' \
   'timeout 280 mise run test:unit -- roots::reply 2>&1 | tail' 'cargo test --no-run' 'cargo build' \
   "grep 'cargo clippy' file" 'echo cargo clippy' 'git commit -m "mise run ci"' "rg -n 'mise run test:unit' ."; do
   allow "$cmd"
 done
+for cmd in './scripts/ci.sh 2>&1 | tail' './scripts/ci.sh >/tmp/x' './scripts/ci.sh &>x' \
+  './scripts/ci.sh >>x' './scripts/ci.sh 2>/dev/null' 'mise exec -- cargo clippy' \
+  'mise x -- cargo test' 'mise exec rust -- cargo clippy' 'RUSTFLAGS="-D warnings" cargo clippy' \
+  'mise run -q ci' 'cargo -q clippy' 'cargo +nightly clippy' 'cargo t' '{ cargo clippy; }' \
+  'nice -n 10 cargo clippy' '/usr/bin/time -f %e ./scripts/ci.sh' 'mise run ci:unit'; do deny "$cmd"; done
+deny "$tmp/repo/scripts/ci.sh"
+deny 'cargo clippy \
+  --workspace'
+allow 'git commit -m "fix: x
+
+cargo clippy found it"'
+allow '# mise run ci'
+allow 'echo x # cargo clippy'
+allow 'cat > f <<'"'"'EOF'"'"'
+cargo clippy
+EOF'
+allow 'cat <<-EOF
+	cargo clippy
+	EOF'
+allow 'cat <<EOF
+cargo clippy
+EOF'
+deny 'cat <<EOF
+hello
+EOF
+cargo clippy'
+deny 'mise run test:unit -- >log'
+allow 'mise run test:e2e'
+allow 'mise run test:load'
 allow 'cargo clippy' "$tmp/plain"
 allow 'cargo clippy' "$tmp"
 rm "$tmp/repo/mise.toml"
