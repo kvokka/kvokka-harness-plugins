@@ -39,6 +39,11 @@
       "name": "warm-worktrees",
       "source": "./plugins/warm-worktrees",
       "description": "A subagent's worktree goes beside T3's worktrees, with a copy-on-write clone of the cargo build of the session's checkout."
+    },
+    {
+      "name": "gate-guard",
+      "source": "./plugins/gate-guard",
+      "description": "The gate, a whole suite and the linter stay the gate's: an agent runs tests by a filter."
     }
   ]
 }
