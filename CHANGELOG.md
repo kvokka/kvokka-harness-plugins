@@ -11,6 +11,12 @@ The repository is tagged `vMAJOR.MINOR.PATCH` for the hooks of its `.pre-commit-
 
 - The hook `agent-mail-reservations` (agent-mail 0.2.0); its output shows on a passing commit too.
 
+## gate-guard
+
+### 0.1.0
+
+- First release: in a repository with a gate (`ci` of `t3.json`), the gate, a test task without a filter, tests outside the test tasks and the linter are refused.
+
 ## dcg
 
 ### 0.1.1

@@ -1,0 +1,12 @@
+{
+  "name": "gate-guard",
+  "version": "0.1.0",
+  "description": "The gate, a whole suite and the linter stay the gate's: an agent runs tests by a filter.",
+  "author": {
+    "name": "kvokka"
+  },
+  "license": "MIT",
+  "interface": {
+    "displayName": "gate-guard"
+  }
+}

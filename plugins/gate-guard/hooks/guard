@@ -1,0 +1,17 @@
+#!/bin/sh
+# PreToolUse hook (Bash) of Claude and Codex. In a repository with a gate (the script `ci` of its t3.json) it refuses
+# the runs that are the gate's: the gate itself, a test task without a filter, tests outside the test tasks, a linter.
+# exit 2 with the reason on stderr blocks the call on both harnesses.
+set -eu
+input=$(cat)
+cwd=$(printf '%s' "$input" | jq -r '.cwd // empty')
+[ -z "$cwd" ] || cd "$cwd" 2>/dev/null || exit 0
+top=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+[ -f "$top/t3.json" ] || exit 0
+gate=$(jq -r 'first(.scripts[]? | select(.name == "ci") | .command) // empty' "$top/t3.json" 2>/dev/null) || exit 0
+[ -n "$gate" ] || exit 0
+command=$(printf '%s' "$input" | jq -r '.tool_input.command | if type == "array" then join(" ") else . // "" end')
+tasks=no
+grep -Eq '^[[:space:]]*\[tasks\.["'\'']?test:' "$top/mise.toml" 2>/dev/null && tasks=yes
+reason=$(printf '%s\n' "$command" | awk -v gate="$gate" -v tasks="$tasks" -v top="$top" -f "${0%/*}/parse.awk")
+[ -z "$reason" ] || { printf 'gate-guard: %s\n' "$reason" >&2; exit 2; }
