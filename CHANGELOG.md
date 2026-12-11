@@ -119,6 +119,11 @@ The repository is tagged `vMAJOR.MINOR.PATCH` for the hooks of its `.pre-commit-
 
 ## cache-warm
 
+### 0.5.0
+
+- Claude only: a session or a subagent that ends while a command or a monitor it started still runs in the background
+  is sent back, once for each, to stop what it no longer needs; the note asks for the same.
+
 ### 0.4.0
 
 - Claude only: a `Bash` call in the foreground whose timeout no longer fits in the cache's lifetime after the calls

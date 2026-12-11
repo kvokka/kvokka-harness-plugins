@@ -92,6 +92,32 @@ done
 out=$(stop "$long_ago" "$agent_task")
 [ "$(printf '%s' "$out" | jq -r .decision)" = block ] || { echo "not held: $out"; exit 1; }
 case $out in *"one tool call"*) ;; *) echo "no reason: $out"; exit 1 ;; esac
+# A command or a monitor the agent started and left running: it is sent back once for each, a subagent told to repeat
+# its answer; one another agent of the session started is none of its own.
+left() { # event, the agent's transcript, tasks
+  printf '{"hook_event_name":"%s","session_id":"l","transcript_path":"%s","agent_transcript_path":%s,
+    "background_tasks":[%s]}' "$1" "$TMPDIR/main.jsonl" "$2" "$3" | "$root/hooks/stop"
+}
+echo '{"type":"user","message":{"content":"was moved to the background (ID: b1). Output"}}' >"$TMPDIR/sub.jsonl"
+echo '{"type":"user","message":{"content":"running in background with ID: b2. Output"}}
+{"type":"user","message":{"content":"Monitor started (task m2, expires in 5m)"}}' >"$TMPDIR/main.jsonl"
+tasks='{"id":"b1","type":"shell","status":"running","description":"cargo check"},
+  {"id":"b2","type":"shell","status":"running","command":"serve \"x\""},
+  {"id":"m2","type":"monitor","status":"running","description":"the log"}'
+out=$(left SubagentStop "\"$TMPDIR/sub.jsonl\"" "$tasks")
+[ "$(printf '%s' "$out" | jq -r .decision)" = block ] || { echo "a subagent left a command: $out"; exit 1; }
+case $out in *b2*) echo "asked about another agent's: $out"; exit 1 ;; *"b1 (cargo check)"*"Repeat your whole"*) ;;
+  *) echo "no reason: $out"; exit 1 ;; esac
+out=$(left Stop null "$tasks")
+case $out in *b1* | *"Repeat your whole"*) echo "asked as a subagent: $out"; exit 1 ;; *'"block"'*b2*m2*) ;;
+  *) echo "a session left a command: $out"; exit 1 ;; esac
+for again in "SubagentStop \"$TMPDIR/sub.jsonl\"" 'Stop null'; do
+  out=$(left "${again%% *}" "${again#* }" "$tasks")
+  [ -z "$out" ] || { echo "asked twice: $out"; exit 1; }
+done
+out=$(left SubagentStop "\"$TMPDIR/sub.jsonl\"" "$agent_task")
+[ -z "$out" ] || { echo "held a subagent: $out"; exit 1; }
+
 # Ten lifetimes after the first hold the turn ends.
 echo $(($(date +%s) - 3001)) >"$TMPDIR/cache-warm-s"
 out=$(stop "$long_ago" "$agent_task")

@@ -1,18 +1,46 @@
 #!/bin/sh
-# Stop hook of Claude's main session. A session whose turn has ended makes no model request until the end of its
+# Stop hook of Claude's main session and SubagentStop hook of its subagents.
+#
+# A command or a monitor that is still running when its agent ends wakes the agent when it ends in turn, by its own
+# time limit at the latest, long after the cache is gone. So an agent that ends with one it started is sent back once
+# for each to stop what it no longer needs; a server that must go on only costs it this one question.
+#
+# The rest is the main session's alone. A session whose turn has ended makes no model request until the end of its
 # background work starts the next turn, so a wait past the cache's lifetime writes the whole context again. While a
 # subagent the session started in the background runs (`background_tasks` of the input), the end of the turn is held:
 # once one of them ends (its notification in the transcript), the turn ends and the notification starts the next one;
 # a minute before the cache expires the agent is sent back to check on them, a request that renews it. After ten
-# lifetimes of holding the cache is let go. A command in the background holds nothing: it may be a server that never
+# lifetimes of holding the cache is let go. A command in the background does not hold it: it may be a server that never
 # ends. Claude ends a turn held eight times in a row with no tool call, so the agent checks with a tool.
 set -eu
 ttl=$("${0%/*}/ttl")
 input=$(cat)
-ids=$(printf '%s' "$input" | jq -r '.background_tasks // [] | .[] | select(.type == "subagent") | .id')
-state=${TMPDIR:-/tmp}/cache-warm-$(printf '%s' "$input" | jq -r .session_id)
+get() { printf '%s' "$input" | jq -r "$1"; }
+session=${TMPDIR:-/tmp}/cache-warm-$(get .session_id)
+
+# `background_tasks` lists those of the whole session: an agent's own are the ones its transcript saw start.
+own=$(get '.agent_transcript_path // .transcript_path')
+left=$(get '.background_tasks // [] | .[] | select(.type == "shell" or .type == "monitor")
+  | [.id, (.description // .command // "")[:100]] | @tsv' | while IFS="$(printf '\t')" read -r id what; do
+  if grep -qsE "(ID: |task )$id" "$own" && ! grep -qsxF "$id" "$session-asked"; then
+    echo "$id" >>"$session-asked"
+    printf '%s (%s); ' "$id" "$what"
+  fi
+done)
+if [ -n "$left" ]; then
+  get '.hook_event_name' | jq -Rc --arg left "${left%; }" '{decision: "block", reason: ("cache-warm: you started this in"
+    + " the background and it still runs: " + $left + ". When it ends it wakes you, and past your prompt cache that"
+    + " costs your whole context again. Stop what you no longer need (TaskStop), then end your turn again; what you"
+    + " still need may run on, this is asked once."
+    + if . == "SubagentStop" then " Repeat your whole final answer: your caller reads only the last one." else "" end)}'
+  exit 0
+fi
+[ "$(get .hook_event_name)" = Stop ] || exit 0
+
+ids=$(get '.background_tasks // [] | .[] | select(.type == "subagent") | .id')
+state=$session
 [ -n "$ids" ] || { rm -f "$state"; exit 0; }
-transcript=$(printf '%s' "$input" | jq -r .transcript_path)
+transcript=$(get .transcript_path)
 [ -f "$transcript" ] || exit 0
 now=$(date +%s)
 [ -f "$state" ] || echo "$now" >"$state"
