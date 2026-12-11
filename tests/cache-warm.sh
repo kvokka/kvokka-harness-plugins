@@ -61,7 +61,7 @@ stacked() {
     "tool_input":{"command":"c"%s}}' "$dir" "${3:+,\"agent_id\":\"$3\"}" "$2" | "$root/hooks/bash"
 }
 for agent in '' a1; do
-  for late in '232 ,"timeout":260000' '160 '; do
+  for late in '232 ,"timeout":260000' '200 '; do
     out=$(stacked "${late%% *}" "${late#* }" "$agent")
     [ "$(printf '%s' "$out" | jq -r .hookSpecificOutput.permissionDecision)" = deny ] ||
       { echo "a wait after a wait ran ($late, $agent): $out"; exit 1; }
