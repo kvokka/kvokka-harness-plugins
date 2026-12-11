@@ -50,6 +50,29 @@ done
 out=$(CACHE_WARM_TTL=60 bash_hook ',"timeout":600000')
 [ -z "$out" ] || { echo "denied under an hour's cache: $out"; exit 1; }
 
+# Calls of one message: the second one's turn comes `$1` seconds after the message; `$2` is its input, `$3` the agent.
+stacked() {
+  dir=$(mktemp -d)
+  mkdir -p "$dir/s/subagents"
+  file=$dir/s${3:+/subagents/agent-$3}.jsonl
+  printf '{"type":"assistant","timestamp":"%s","message":{"content":[{"type":"tool_use","id":"toolu_2"}]}}\n' \
+    "$(date -u -d "-$1 seconds" +%Y-%m-%dT%H:%M:%S.000Z)" >"$file"
+  printf '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_use_id":"toolu_2","transcript_path":"%s/s.jsonl"%s,
+    "tool_input":{"command":"c"%s}}' "$dir" "${3:+,\"agent_id\":\"$3\"}" "$2" | "$root/hooks/bash"
+}
+for agent in '' a1; do
+  for late in '232 ,"timeout":260000' '200 '; do
+    out=$(stacked "${late%% *}" "${late#* }" "$agent")
+    [ "$(printf '%s' "$out" | jq -r .hookSpecificOutput.permissionDecision)" = deny ] ||
+      { echo "a wait after a wait ran ($late, $agent): $out"; exit 1; }
+    case $out in *"message of its own"*) ;; *) echo "no reason: $out"; exit 1 ;; esac
+  done
+  for ok in '10 ,"timeout":270000' '100 ' '232 ,"timeout":10000' '232 ,"run_in_background":true'; do
+    out=$(stacked "${ok%% *}" "${ok#* }" "$agent")
+    [ -z "$out" ] || { echo "denied $ok ($agent): $out"; exit 1; }
+  done
+done
+
 # The Stop hook, with a transcript whose last model request was at `$1` and the tasks `$2`.
 TMPDIR=$(mktemp -d)
 export TMPDIR

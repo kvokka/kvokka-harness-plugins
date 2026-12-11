@@ -23,6 +23,11 @@ A command in the foreground is the same wait: a `Bash` call whose `timeout` is l
 half a minute, and that does not ask for the background, is refused. Claude moves a command that reaches its timeout
 to the background, so the limit cuts no work short.
 
+The commands of one message run one after another, with no request in between, so two waits that each fit the limit
+outlast the cache together. A command whose timeout (2 minutes without one) no longer fits after the time the calls
+before it took is refused when its turn comes. A hook cannot renew the cache itself, as only a request of the same
+session does; the refusal makes the agent send that request, and the command runs in the next message.
+
 A session that ends its turn while its background work runs makes no request until that work ends, however long it
 takes. So the `Stop` hook holds the end of the turn while a subagent of the session runs in the background
 (`background_tasks` of the hook's input): when one of them ends, the turn ends and its notification starts the next

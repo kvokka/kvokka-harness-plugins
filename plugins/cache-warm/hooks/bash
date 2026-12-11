@@ -3,11 +3,32 @@
 # caller with no model request until it returns, so one whose timeout outlasts the cache makes the next request write
 # the whole context again. A call that asks for a longer timeout and not for the background is refused. Claude moves a
 # command that reaches its timeout to the background, so the limit cuts no work short.
+# The calls of one message run one after another with no request in between, and this hook runs as each one's turn
+# comes: the time since the message counts too, and the refusal is itself what sends the next request.
 set -eu
 ttl=$("${0%/*}/ttl")
 limit=$((ttl * 60 - 30))
-jq -e --argjson ms "$((limit * 1000))" '.tool_input.run_in_background != true and (.tool_input.timeout // 0) > $ms' \
-  >/dev/null || exit 0
+input=$(cat)
+get() { printf '%s' "$input" | jq -r "$1"; }
+[ "$(get .tool_input.run_in_background)" != true ] || exit 0
+# Claude's own default timeout is 2 minutes.
+timeout=$(get '(.tool_input.timeout // 120000) / 1000 | ceil')
+if [ "$timeout" -le "$limit" ]; then
+  # The call stands in the transcript of its session or, with an agent_id, of its subagent.
+  transcript=$(get '.transcript_path // ""')
+  sent=$(grep -shF -- "$(get '.tool_use_id // "-"')" "$transcript" \
+    "${transcript%.jsonl}/subagents/agent-$(get '.agent_id // ""').jsonl" | jq -nrR 'first(inputs | fromjson?
+    | select(.type == "assistant") | .timestamp | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601)')
+  waited=$(($(date +%s) - ${sent:-$(date +%s)}))
+  # 20 seconds over the limit, or a lone call that asks for all of it is refused for a hook that started late.
+  [ $((waited + timeout)) -gt $((limit + 20)) ] || exit 0
+  jq -nc --arg w "$waited" --arg ttl "$ttl" '{hookSpecificOutput: {
+    hookEventName: "PreToolUse", permissionDecision: "deny",
+    permissionDecisionReason: ("cache-warm: not run: it waited " + $w + " s for the calls before it in the same"
+      + " message, and with its own timeout it would outlive your prompt cache (" + $ttl + " minutes). Run it now, in"
+      + " a message of its own.")}}'
+  exit 0
+fi
 jq -nc --arg s "$limit" --arg ms "$((limit * 1000))" --arg ttl "$ttl" '{hookSpecificOutput: {
   hookEventName: "PreToolUse", permissionDecision: "deny",
   permissionDecisionReason: ("cache-warm: a command in the foreground longer than " + $s + " s outlives your prompt"

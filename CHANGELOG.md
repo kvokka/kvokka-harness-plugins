@@ -119,6 +119,11 @@ The repository is tagged `vMAJOR.MINOR.PATCH` for the hooks of its `.pre-commit-
 
 ## cache-warm
 
+### 0.4.0
+
+- Claude only: a `Bash` call in the foreground whose timeout no longer fits in the cache's lifetime after the calls
+  before it in the same message is refused when its turn comes; the note asks for one wait per message.
+
 ### 0.3.0
 
 - Claude only: the end of a main session's turn is held while a subagent it started in the background runs; its end
