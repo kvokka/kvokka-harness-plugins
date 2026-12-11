@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 PUBLIC = re.compile(
-    r"README\.md|docs/SUMMARY\.md|docs/(tutorials|how-to|reference|concepts)/[^/]+\.md|skills/[^/]+/SKILL\.md"
+    r"README\.md|docs/(index|SUMMARY)\.md|docs/(tutorials|how-to|reference|concepts)/[^/]+\.md|skills/[^/]+/SKILL\.md"
 )
 HEADER = re.compile(r"\*\*\* (Add File|Delete File|Update File|Move to): (.+)")
 

@@ -13,6 +13,10 @@ The repository is tagged `vMAJOR.MINOR.PATCH` for the hooks of its `.pre-commit-
 
 ## writer-guard
 
+### 0.1.1
+
+- Reserve the book's landing page (`docs/index.md`) for the writer alongside `docs/SUMMARY.md`.
+
 ### 0.1.0
 
 - In projects with a `.writer-guard` file, reserve direct edits to public documentation for the writer subagent

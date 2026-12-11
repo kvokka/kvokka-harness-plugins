@@ -55,6 +55,7 @@ class WriterGuard(unittest.TestCase):
     def test_claude_role_and_paths(self):
         for name in (
             "README.md",
+            "docs/index.md",
             "docs/SUMMARY.md",
             "docs/tutorials/first steps.md",
             "docs/how-to/install.md",
@@ -67,6 +68,7 @@ class WriterGuard(unittest.TestCase):
             self.check("Edit", args, **CLAUDE)
         for name in (
             "engineering/README.md",
+            "engineering/index.md",
             "docs/PRD.md",
             "docs/reference/generated/cli.md",
             "skills/SKILL.md",
@@ -86,6 +88,8 @@ class WriterGuard(unittest.TestCase):
             self.patch("*** Delete File: README.md", "Delegate this edit to writer", **agent)
 
     def test_patch(self):
+        self.patch("*** Add File: docs/index.md\n+# Guide", "docs/index.md")
+        self.patch("*** Update File: docs/index.md\n@@\n-old\n+new", **CODEX)
         self.patch("*** Add File: docs/how-to/new.md\n+new", "docs/how-to/new.md")
         self.patch("*** Delete File: README.md", **CODEX)
         self.patch("*** Add File: a\n+x\n*** Update File: README.md\n@@\n-old\n+new", "README.md")

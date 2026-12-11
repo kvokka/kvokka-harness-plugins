@@ -16,7 +16,8 @@ The rule applies to every session with the plugin enabled in that checkout. With
 
 ## Which files belong to the writer?
 
-- `README.md` at the project root and `docs/SUMMARY.md`
+- `README.md` at the project root
+- The book's landing page (`docs/index.md`) and table of contents (`docs/SUMMARY.md`)
 - Markdown chapters directly in `docs/tutorials/`, `docs/how-to/`, `docs/reference/` and `docs/concepts/` (`*.md`)
 - `skills/<name>/SKILL.md` for each product skill
 
