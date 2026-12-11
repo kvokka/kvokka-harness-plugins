@@ -8,5 +8,6 @@ your whole context again, at over ten times the price of a cached read.
 - Ending your turn while background work runs is a wait too. When you are sent back to check on it before the cache
   expires, check with one tool call and end the turn again: that keeps your cache, and is not the polling for a
   result that other instructions forbid.
+- Before your last answer stop what you started in the background and no longer need: its end wakes you later.
 - A check is small: one line of status, not the log.
 - After {limit} minutes of waiting on one thing the checks cost more than the cache is worth: wait for it to end.

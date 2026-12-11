@@ -32,9 +32,15 @@ A session that ends its turn while its background work runs makes no request unt
 takes. So the `Stop` hook holds the end of the turn while a subagent of the session runs in the background
 (`background_tasks` of the hook's input): when one of them ends, the turn ends and its notification starts the next
 one; a minute before the cache expires the agent is sent back to check on them, which renews the cache. After ten
-lifetimes of holding, the cache is let go. A command in the background holds nothing: it may be a server that never
+lifetimes of holding, the cache is let go. A command in the background does not hold it: it may be a server that never
 ends, and one that only takes long is already bounded by the limit above. Claude ends a turn that hooks held eight times in a row with no
 tool call (`CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`), so the agent is asked to check with a tool.
+
+A command or a monitor that nobody needs any more still wakes the agent that started it when it ends, by its own time
+limit at the latest: a subagent that has long reported writes its whole context again, and then its caller does. So
+a session and a subagent (`SubagentStop`) that end with one they started are sent back, once for each, to stop what
+they no longer need; a server that must go on stays. The subagent is asked to repeat its answer, as its caller reads
+only the last one.
 
 These hooks are in [hooks/claude.json](hooks/claude.json), which only the Claude manifest names (`"hooks"` in
 `.claude-plugin/plugin.json`; Claude loads `hooks/hooks.json` as well). Codex loads `hooks/hooks.json` alone.
