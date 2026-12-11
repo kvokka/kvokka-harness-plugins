@@ -11,6 +11,17 @@ The repository is tagged `vMAJOR.MINOR.PATCH` for the hooks of its `.pre-commit-
 
 - The hook `agent-mail-reservations` (agent-mail 0.2.0); its output shows on a passing commit too.
 
+## writer-guard
+
+### 0.1.1
+
+- Reserve the book's landing page (`docs/index.md`) for the writer alongside `docs/SUMMARY.md`.
+
+### 0.1.0
+
+- In projects with a `.writer-guard` file, reserve direct edits to public documentation for the writer subagent
+  and keep its edits within those paths.
+
 ## gate-guard
 
 ### 0.1.0
