@@ -14,6 +14,7 @@ config. Install them from this marketplace and enable the ones a session needs; 
 | [agent-mail](plugins/agent-mail/README.md) | agents in one repository coordinate through Agent Mail: a thread, path reservations, and a prek hook that refuses commits of held paths |
 | [cache-warm](plugins/cache-warm/README.md) | agents know how long their prompt cache lives and keep it warm while they wait |
 | [gate-guard](plugins/gate-guard/README.md) | the gate, a whole suite and the linter stay the gate's: an agent runs tests by a filter |
+| [writer-guard](plugins/writer-guard/README.md) | projects can reserve direct edits to public documentation for the writer subagent |
 | [warm-worktrees](plugins/warm-worktrees/README.md) | a Claude subagent's worktree goes beside T3's, with a copy-on-write clone of the cargo build |
 
 Each plugin's README says what the host needs and which environment variables it reads. The versions are in
@@ -33,7 +34,7 @@ a tool fails and names the command.
 | `toon` | shell-tools | `mise use -g github:Dicklesworthstone/toon_rust` |
 | `mcp-agent-mail` | agent-mail | `mise use -g github:Dicklesworthstone/mcp_agent_mail_rust` |
 | `prek` | the commit checks of conventional-commits and agent-mail | `mise use -g prek` |
-| `python3` | `bin/codex-trusted` | `mise use -g python` |
+| `python3` | `bin/codex-trusted`, writer-guard | `mise use -g python` |
 | `git` | context-budget, agent-mail, warm-worktrees, gate-guard | the system's package manager (mise has no `git`) |
 
 ## Install

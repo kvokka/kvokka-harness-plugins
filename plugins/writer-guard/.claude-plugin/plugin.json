@@ -1,0 +1,7 @@
+{
+  "name": "writer-guard",
+  "version": "0.1.0",
+  "description": "Reserve direct edits to public documentation for the writer subagent in projects that opt in.",
+  "author": { "name": "kvokka" },
+  "license": "MIT"
+}
