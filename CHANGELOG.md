@@ -4,8 +4,10 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## Repository tags
 
-The repository is tagged `vMAJOR.MINOR.PATCH` for the hooks of its `.pre-commit-hooks.yaml`, which a
-`.pre-commit-config.yaml` pins by `rev`.
+### v0.3.0 (unreleased)
+
+- Remove `agent-mail-reservations`, the only hook in `.pre-commit-hooks.yaml`. Repositories that pin v0.2.0
+  should remove this repository from their prek or pre-commit configuration.
 
 ### v0.2.0
 
@@ -80,6 +82,11 @@ The repository is tagged `vMAJOR.MINOR.PATCH` for the hooks of its `.pre-commit-
   past it.
 
 ## agent-mail
+
+### Removed
+
+- Remove the plugin from both marketplaces and retire its MCP server and reservation checks. Existing mailboxes
+  and session data are untouched.
 
 ### 0.2.0
 

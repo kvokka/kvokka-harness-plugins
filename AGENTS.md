@@ -8,12 +8,11 @@ own `README.md`; how to install them is in the root `README.md`.
 ```
 .claude-plugin/marketplace.json            Claude marketplace: every plugin, source ./plugins/<name>
 .agents/plugins/marketplace.json           Codex marketplace: the same plugins
-.pre-commit-hooks.yaml                     prek/pre-commit hooks of this repository (agent-mail's commit check)
 plugins/<name>/.claude-plugin/plugin.json  Claude manifest
 plugins/<name>/.codex-plugin/plugin.json   Codex manifest (needs "interface": {"displayName": ...})
 plugins/<name>/hooks/hooks.json            hooks of both harnesses; commands use ${CLAUDE_PLUGIN_ROOT}
 plugins/<name>/hooks/claude.json           hooks of Claude only, named by "hooks" in the Claude manifest
-plugins/<name>/...                         scripts, prompts, skills, .mcp.json
+plugins/<name>/...                         scripts, prompts, skills
 bin/codex-trusted                          the temporary Codex trust wrapper
 tests/run                                  the test runner; tests/<name>.sh and tests/*.py are its tests
 ```
@@ -48,8 +47,5 @@ tests/run                                  the test runner; tests/<name>.sh and 
 - Run `tests/run` and `shellcheck` over every script before handing work over.
 - A change to a plugin bumps its SemVer in both manifests (they always agree) and adds an entry to its section of
   `CHANGELOG.md`. Any change to a plugin's files makes Codex see its hooks as modified, so they need trust again.
-- A change to `.pre-commit-hooks.yaml` or to the agent-mail pre-commit code (`bin/agent-mail pre-commit` and what
-  it calls) needs a new repository tag: add its entry under "Repository tags" in `CHANGELOG.md`, then create the
-  tag on the commit that is pushed and push it with that commit (`git push origin main vX.Y.Z`).
 - Docs describe how things work now: no history. No absolute paths of anyone's machine (use `~`).
 - Commits are small, atomic, with Conventional Commit subjects.

@@ -1,17 +1,16 @@
 # kvokka-harness-plugins
 
 Plugins for [Claude Code](https://code.claude.com) and the [OpenAI Codex CLI](https://github.com/openai/codex). Each
-plugin is one directory that both harnesses load natively: two manifests, shared hooks, scripts, skills and MCP
-config. Install them from this marketplace and enable the ones a session needs; they also run under
+plugin lives in one directory with two manifests and shared hooks and scripts. Install plugins from this
+marketplace and enable the ones a session needs. They also run under
 [T3 Code](https://github.com/pingdotgg/t3code) ([Using with T3 Code](#using-with-t3-code)).
 
 | Plugin | What |
 |---|---|
 | [dcg](plugins/dcg/README.md) | every shell command goes through `dcg` (destructive_command_guard) before it runs |
-| [conventional-commits](plugins/conventional-commits/README.md) | the agent writes Conventional Commit subjects; a prek hook of the repository enforces them |
+| [conventional-commits](plugins/conventional-commits/README.md) | the agent writes Conventional Commit subjects; a prek hook enforces them in repositories that install it |
 | [context-budget](plugins/context-budget/README.md) | past a soft context limit the agent wraps up; past a hard one the session stops, its state in a file |
 | [shell-tools](plugins/shell-tools/README.md) | agents search with `rg` and `ast-grep` and read JSON with `toon` |
-| [agent-mail](plugins/agent-mail/README.md) | agents in one repository coordinate through Agent Mail: a thread, path reservations, and a prek hook that refuses commits of held paths |
 | [cache-warm](plugins/cache-warm/README.md) | agents know how long their prompt cache lives and keep it warm while they wait |
 | [gate-guard](plugins/gate-guard/README.md) | the gate, a whole suite and the linter stay the gate's: an agent runs tests by a filter |
 | [writer-guard](plugins/writer-guard/README.md) | projects can reserve direct edits to public documentation for the writer subagent |
@@ -27,15 +26,14 @@ a tool fails and names the command.
 
 | Tool | Used by | Install |
 |---|---|---|
-| `jq` | conventional-commits, context-budget, shell-tools, agent-mail, cache-warm, warm-worktrees, gate-guard | `mise use -g jq` |
+| `jq` | conventional-commits, context-budget, shell-tools, cache-warm, warm-worktrees, gate-guard | `mise use -g jq` |
 | `dcg` | dcg | `mise use -g github:Dicklesworthstone/destructive_command_guard` |
 | `rg` | shell-tools | `mise use -g ripgrep` |
 | `ast-grep` | shell-tools | `mise use -g ast-grep` |
 | `toon` | shell-tools | `mise use -g github:Dicklesworthstone/toon_rust` |
-| `mcp-agent-mail` | agent-mail | `mise use -g github:Dicklesworthstone/mcp_agent_mail_rust` |
-| `prek` | the commit checks of conventional-commits and agent-mail | `mise use -g prek` |
+| `prek` | the commit check for conventional-commits | `mise use -g prek` |
 | `python3` | `bin/codex-trusted`, writer-guard | `mise use -g python` |
-| `git` | context-budget, agent-mail, warm-worktrees, gate-guard | the system's package manager (mise has no `git`) |
+| `git` | context-budget, warm-worktrees, gate-guard | the system's package manager (mise has no `git`) |
 
 ## Install
 
@@ -123,7 +121,7 @@ A Claude instance. With the plugins installed and disabled at user scope (above)
       "displayName": "Claude coder",
       "enabled": true,
       "config": {
-        "launchArgs": "--settings '{\"enabledPlugins\":{\"conventional-commits@kvokka-harness-plugins\":true,\"agent-mail@kvokka-harness-plugins\":true,\"context-budget@kvokka-harness-plugins\":true},\"autoCompactWindow\":633000}'"
+        "launchArgs": "--settings '{\"enabledPlugins\":{\"conventional-commits@kvokka-harness-plugins\":true,\"context-budget@kvokka-harness-plugins\":true},\"autoCompactWindow\":633000}'"
       },
       "environment": [
         { "name": "CONTEXT_BUDGET_SOFT", "value": "300000" },
