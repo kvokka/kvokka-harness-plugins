@@ -53,6 +53,10 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## conventional-commits
 
+### Removed
+
+- Remove the session-start hint from both marketplaces. Independently installed Git hooks still run.
+
 ### 0.2.0
 
 - The plugin is the session-start hint only; conventional-pre-commit under prek checks the commits, configured per

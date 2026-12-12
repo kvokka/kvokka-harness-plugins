@@ -8,7 +8,6 @@ marketplace and enable the ones a session needs. They also run under
 | Plugin | What |
 |---|---|
 | [dcg](plugins/dcg/README.md) | every shell command goes through `dcg` (destructive_command_guard) before it runs |
-| [conventional-commits](plugins/conventional-commits/README.md) | the agent writes Conventional Commit subjects; a prek hook enforces them in repositories that install it |
 | [context-budget](plugins/context-budget/README.md) | past a soft context limit the agent wraps up; past a hard one the session stops, its state in a file |
 | [shell-tools](plugins/shell-tools/README.md) | agents search with `rg` and `ast-grep` and read JSON with `toon` |
 | [cache-warm](plugins/cache-warm/README.md) | agents know how long their prompt cache lives and keep it warm while they wait |
@@ -26,12 +25,11 @@ a tool fails and names the command.
 
 | Tool | Used by | Install |
 |---|---|---|
-| `jq` | conventional-commits, context-budget, shell-tools, cache-warm, warm-worktrees, gate-guard | `mise use -g jq` |
+| `jq` | context-budget, shell-tools, cache-warm, warm-worktrees, gate-guard | `mise use -g jq` |
 | `dcg` | dcg | `mise use -g github:Dicklesworthstone/destructive_command_guard` |
 | `rg` | shell-tools | `mise use -g ripgrep` |
 | `ast-grep` | shell-tools | `mise use -g ast-grep` |
 | `toon` | shell-tools | `mise use -g github:Dicklesworthstone/toon_rust` |
-| `prek` | the commit check for conventional-commits | `mise use -g prek` |
 | `python3` | `bin/codex-trusted`, writer-guard | `mise use -g python` |
 | `git` | context-budget, warm-worktrees, gate-guard | the system's package manager (mise has no `git`) |
 
@@ -121,7 +119,7 @@ A Claude instance. With the plugins installed and disabled at user scope (above)
       "displayName": "Claude coder",
       "enabled": true,
       "config": {
-        "launchArgs": "--settings '{\"enabledPlugins\":{\"conventional-commits@kvokka-harness-plugins\":true,\"context-budget@kvokka-harness-plugins\":true},\"autoCompactWindow\":633000}'"
+        "launchArgs": "--settings '{\"enabledPlugins\":{\"context-budget@kvokka-harness-plugins\":true},\"autoCompactWindow\":633000}'"
       },
       "environment": [
         { "name": "CONTEXT_BUDGET_SOFT", "value": "300000" },
