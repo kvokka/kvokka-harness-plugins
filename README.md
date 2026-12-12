@@ -8,10 +8,8 @@ marketplace and enable the ones a session needs. They also run under
 | Plugin | What |
 |---|---|
 | [dcg](plugins/dcg/README.md) | every shell command goes through `dcg` (destructive_command_guard) before it runs |
-| [conventional-commits](plugins/conventional-commits/README.md) | the agent writes Conventional Commit subjects; a prek hook enforces them in repositories that install it |
 | [context-budget](plugins/context-budget/README.md) | past a soft context limit the agent wraps up; past a hard one the session stops, its state in a file |
 | [shell-tools](plugins/shell-tools/README.md) | agents search with `rg` and `ast-grep` and read JSON with `toon` |
-| [cache-warm](plugins/cache-warm/README.md) | agents know how long their prompt cache lives and keep it warm while they wait |
 | [gate-guard](plugins/gate-guard/README.md) | the gate, a whole suite and the linter stay the gate's: an agent runs tests by a filter |
 | [writer-guard](plugins/writer-guard/README.md) | projects can reserve direct edits to public documentation for the writer subagent |
 | [warm-worktrees](plugins/warm-worktrees/README.md) | a Claude subagent's worktree goes beside T3's, with a copy-on-write clone of the cargo build |
@@ -26,12 +24,11 @@ a tool fails and names the command.
 
 | Tool | Used by | Install |
 |---|---|---|
-| `jq` | conventional-commits, context-budget, shell-tools, cache-warm, warm-worktrees, gate-guard | `mise use -g jq` |
+| `jq` | context-budget, shell-tools, warm-worktrees, gate-guard | `mise use -g jq` |
 | `dcg` | dcg | `mise use -g github:Dicklesworthstone/destructive_command_guard` |
 | `rg` | shell-tools | `mise use -g ripgrep` |
 | `ast-grep` | shell-tools | `mise use -g ast-grep` |
 | `toon` | shell-tools | `mise use -g github:Dicklesworthstone/toon_rust` |
-| `prek` | the commit check for conventional-commits | `mise use -g prek` |
 | `python3` | `bin/codex-trusted`, writer-guard | `mise use -g python` |
 | `git` | context-budget, warm-worktrees, gate-guard | the system's package manager (mise has no `git`) |
 
@@ -94,8 +91,9 @@ codex-trusted     # instead of codex, with the same arguments
 The plugins read environment variables, listed in each plugin's README. Set them the usual way: in the shell that
 starts the harness (`CONTEXT_BUDGET_SOFT=200000 claude`), or for Claude in the `env` of its settings.
 
-When the harness compacts the context is its own setting, which a plugin cannot set. Have both compact at about
-600000 tokens, past context-budget's hard limit:
+The harness controls when it compacts the context. To let Codex compact before the default hard limit of
+460000 tokens, set `model_auto_compact_token_limit = 420000`. To have context-budget stop the session first,
+the examples below set compaction at about 600000 tokens.
 
 - Claude: `autoCompactWindow` 633000 in its settings, or `claude --settings '{"autoCompactWindow":633000}'`. Claude
   compacts at the window less 33000 tokens (20000 kept for the answer, 13000 for the summary), and caps the window
@@ -121,11 +119,11 @@ A Claude instance. With the plugins installed and disabled at user scope (above)
       "displayName": "Claude coder",
       "enabled": true,
       "config": {
-        "launchArgs": "--settings '{\"enabledPlugins\":{\"conventional-commits@kvokka-harness-plugins\":true,\"context-budget@kvokka-harness-plugins\":true},\"autoCompactWindow\":633000}'"
+        "launchArgs": "--settings '{\"enabledPlugins\":{\"context-budget@kvokka-harness-plugins\":true},\"autoCompactWindow\":633000}'"
       },
       "environment": [
         { "name": "CONTEXT_BUDGET_SOFT", "value": "300000" },
-        { "name": "CONTEXT_BUDGET_HARD", "value": "420000" }
+        { "name": "CONTEXT_BUDGET_HARD", "value": "460000" }
       ]
     }
   }
@@ -149,15 +147,12 @@ A Codex instance with a `CODEX_HOME` of its own (`homePath`), where its plugins 
       },
       "environment": [
         { "name": "CONTEXT_BUDGET_SOFT", "value": "300000" },
-        { "name": "CONTEXT_BUDGET_HARD", "value": "420000" }
+        { "name": "CONTEXT_BUDGET_HARD", "value": "460000" }
       ]
     }
   }
 }
 ```
-
-The `environment` of an instance is also where the settings that differ per harness go: for a Codex instance
-`CACHE_WARM_TTL` (`30`) of [cache-warm](plugins/cache-warm/README.md#settings), whose default fits Claude.
 
 ## Development
 

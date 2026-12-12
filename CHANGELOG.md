@@ -53,6 +53,10 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## conventional-commits
 
+### Removed
+
+- Remove the session-start hint from both marketplaces. Independently installed Git hooks still run.
+
 ### 0.2.0
 
 - The plugin is the session-start hint only; conventional-pre-commit under prek checks the commits, configured per
@@ -67,6 +71,11 @@ Each plugin has its own version; its section lists its releases, newest first.
   subjects aside; the session start gives the agent an example subject.
 
 ## context-budget
+
+### 0.2.0
+
+- Raise the default hard limit from 420000 to 460000 tokens for Claude and Codex. The soft limit stays at
+  300000 tokens. An explicit `CONTEXT_BUDGET_HARD` still takes precedence.
 
 ### 0.1.1
 
@@ -136,6 +145,11 @@ Each plugin has its own version; its section lists its releases, newest first.
   the caller.
 
 ## cache-warm
+
+### Removed
+
+- Remove the cache reminders from both harnesses and the Claude hooks that restricted foreground calls
+  and held turns open for background work.
 
 ### 0.5.0
 

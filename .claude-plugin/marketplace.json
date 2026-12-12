@@ -16,19 +16,9 @@
       "description": "Tells each agent and subagent to search code with rg and ast-grep and to read JSON with toon."
     },
     {
-      "name": "conventional-commits",
-      "source": "./plugins/conventional-commits",
-      "description": "Tells each session to write Conventional Commit subjects, as conventional-pre-commit under prek checks them."
-    },
-    {
       "name": "context-budget",
       "source": "./plugins/context-budget",
       "description": "Bounds the context of a session: past a soft limit the agent wraps up, past a hard limit the session stops."
-    },
-    {
-      "name": "cache-warm",
-      "source": "./plugins/cache-warm",
-      "description": "Tells each agent and subagent how long its prompt cache lives and to keep it warm while it waits."
     },
     {
       "name": "warm-worktrees",

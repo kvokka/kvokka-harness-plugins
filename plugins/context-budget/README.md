@@ -2,9 +2,8 @@
 
 Bounds the context of a Claude or Codex session. Past a soft limit the agent is told to wrap up: finish or roll back
 the step at hand, commit, start nothing new, call no subagents, and give its summary (what is done, what did not
-work, what is started and not finished) as its final answer; a subagent returns that summary to its caller. Past a
-hard limit the session is stopped and the state of its work is written to a file the stop names. With the harness
-settings below, the session stops before the harness compacts its context.
+work, what is started and not finished) as its final answer; a subagent returns that summary to its caller. At the
+hard limit the plugin stops the session and saves its state to a file named in the stop message.
 
 ## Install
 
@@ -15,20 +14,21 @@ Install and enable the plugin as the [root README](../../README.md#install) says
 | Variable | Default | What |
 |---|---|---|
 | `CONTEXT_BUDGET_SOFT` | `300000` | tokens of context past which the agent is told to wrap up |
-| `CONTEXT_BUDGET_HARD` | `420000` | tokens of context past which the session is stopped |
+| `CONTEXT_BUDGET_HARD` | `460000` | token count at which the session stops |
 | `CONTEXT_BUDGET_STEP` | `30000` | tokens the context grows past the soft limit between two notes |
 
-When the harness compacts is its own setting, which a plugin cannot set. Set it past the hard limit, at about 600000
-tokens, so that the session stops before it compacts:
+The harness controls when it compacts. The plugin allows compaction below the hard limit and stops the
+session at or above it. For example, `model_auto_compact_token_limit = 420000` in Codex leaves 40000 tokens
+between the compaction threshold and the default hard limit.
+
+To stop the session before automatic compaction, choose a higher compaction threshold. These examples
+target about 600000 tokens on models with a large enough window.
 
 - Claude: `autoCompactWindow` 633000 in its settings, or `claude --settings '{"autoCompactWindow":633000}'`. Claude
   compacts at the window less 33000 tokens, and caps the window at the model's own: on a model with a 200k window it
   compacts at about 167k, below the default limits: give such a session smaller ones.
 - Codex: `model_auto_compact_token_limit = 600000` in `config.toml`, or `codex -c
   model_auto_compact_token_limit=600000`.
-
-An attempt to compact past the hard limit stops the session; one below it (Claude's `/compact`, or a compaction
-setting below the hard limit) goes ahead, and the plugin says nothing.
 
 ## How it works
 
