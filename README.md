@@ -91,8 +91,9 @@ codex-trusted     # instead of codex, with the same arguments
 The plugins read environment variables, listed in each plugin's README. Set them the usual way: in the shell that
 starts the harness (`CONTEXT_BUDGET_SOFT=200000 claude`), or for Claude in the `env` of its settings.
 
-When the harness compacts the context is its own setting, which a plugin cannot set. Have both compact at about
-600000 tokens, past context-budget's hard limit:
+The harness controls when it compacts the context. To let Codex compact before the default hard limit of
+460000 tokens, set `model_auto_compact_token_limit = 420000`. To have context-budget stop the session first,
+the examples below set compaction at about 600000 tokens.
 
 - Claude: `autoCompactWindow` 633000 in its settings, or `claude --settings '{"autoCompactWindow":633000}'`. Claude
   compacts at the window less 33000 tokens (20000 kept for the answer, 13000 for the summary), and caps the window
@@ -122,7 +123,7 @@ A Claude instance. With the plugins installed and disabled at user scope (above)
       },
       "environment": [
         { "name": "CONTEXT_BUDGET_SOFT", "value": "300000" },
-        { "name": "CONTEXT_BUDGET_HARD", "value": "420000" }
+        { "name": "CONTEXT_BUDGET_HARD", "value": "460000" }
       ]
     }
   }
@@ -146,7 +147,7 @@ A Codex instance with a `CODEX_HOME` of its own (`homePath`), where its plugins 
       },
       "environment": [
         { "name": "CONTEXT_BUDGET_SOFT", "value": "300000" },
-        { "name": "CONTEXT_BUDGET_HARD", "value": "420000" }
+        { "name": "CONTEXT_BUDGET_HARD", "value": "460000" }
       ]
     }
   }

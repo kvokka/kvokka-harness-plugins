@@ -90,6 +90,21 @@ jq -nc --arg t "$tmp/e.jsonl" --arg cwd "$tmp/empty" \
 grep -q 'no commits yet' "$tmp/data/e.md" || fail "no-commit dump: $(cat "$tmp/data/e.md")"
 grep -q 'new.txt' "$tmp/data/e.md" || fail "no status in the no-commit dump"
 
+# The default leaves room for Codex to compact at 420k and stops both harnesses at 460k.
+unset CONTEXT_BUDGET_SOFT CONTEXT_BUDGET_HARD CONTEXT_BUDGET_STEP
+codex_usage 420000 codex
+[ -z "$(hook PreCompact codex '{"turn_id":"t1"}')" ] || fail "codex: blocked compaction at 420k"
+codex_usage 459999 codex
+[ -z "$(hook PreCompact codex '{"turn_id":"t1"}')" ] || fail "codex: stopped below 460k"
+codex_usage 460000 codex
+hook PreCompact codex '{"turn_id":"t1"}' | jq -se '.[0].continue == false' >/dev/null ||
+  fail "codex: no stop at 460k"
+claude_usage 459999 claude
+[ -z "$(hook PreToolUse claude '{"tool_name":"Bash"}')" ] || fail "claude: stopped below 460k"
+claude_usage 460000 claude
+hook PreToolUse claude '{"tool_name":"Bash"}' | jq -se '.[0].continue == false' >/dev/null ||
+  fail "claude: no stop at 460k"
+
 # Without jq the hook names the command that installs it.
 out=$(echo '{}' | PATH="$tmp/nothing" /bin/sh "$budget" 2>&1) && fail "ran without jq"
 case $out in *"mise use -g jq"*) ;; *) fail "no reason: $out" ;; esac

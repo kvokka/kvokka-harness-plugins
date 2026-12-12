@@ -72,6 +72,11 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## context-budget
 
+### 0.2.0
+
+- Raise the default hard limit from 420000 to 460000 tokens for Claude and Codex. The soft limit stays at
+  300000 tokens. An explicit `CONTEXT_BUDGET_HARD` still takes precedence.
+
 ### 0.1.1
 
 - A missing `jq` is reported with `mise use -g jq`.
