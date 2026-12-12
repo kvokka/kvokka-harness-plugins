@@ -141,6 +141,11 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## cache-warm
 
+### Removed
+
+- Remove the cache reminders from both harnesses and the Claude hooks that restricted foreground calls
+  and held turns open for background work.
+
 ### 0.5.0
 
 - Claude only: a session or a subagent that ends while a command or a monitor it started still runs in the background

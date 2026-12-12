@@ -8,10 +8,9 @@ own `README.md`; how to install them is in the root `README.md`.
 ```
 .claude-plugin/marketplace.json            Claude marketplace: every plugin, source ./plugins/<name>
 .agents/plugins/marketplace.json           Codex marketplace: the same plugins
-plugins/<name>/.claude-plugin/plugin.json  Claude manifest
+plugins/<name>/.claude-plugin/plugin.json  Claude manifest and any Claude-only hooks
 plugins/<name>/.codex-plugin/plugin.json   Codex manifest (needs "interface": {"displayName": ...})
 plugins/<name>/hooks/hooks.json            hooks of both harnesses; commands use ${CLAUDE_PLUGIN_ROOT}
-plugins/<name>/hooks/claude.json           hooks of Claude only, named by "hooks" in the Claude manifest
 plugins/<name>/...                         scripts, prompts, skills
 bin/codex-trusted                          the temporary Codex trust wrapper
 tests/run                                  the test runner; tests/<name>.sh and tests/*.py are its tests
