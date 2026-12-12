@@ -26,11 +26,6 @@
       "description": "Bounds the context of a session: past a soft limit the agent wraps up, past a hard limit the session stops."
     },
     {
-      "name": "agent-mail",
-      "source": "./plugins/agent-mail",
-      "description": "Agents in one repository coordinate through Agent Mail: a shared thread, path reservations, and refused commits of paths another agent holds."
-    },
-    {
       "name": "cache-warm",
       "source": "./plugins/cache-warm",
       "description": "Tells each agent and subagent how long its prompt cache lives and to keep it warm while it waits."
