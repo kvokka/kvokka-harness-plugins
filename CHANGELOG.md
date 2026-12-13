@@ -13,6 +13,12 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 - The hook `agent-mail-reservations` (agent-mail 0.2.0); its output shows on a passing commit too.
 
+## before-after
+
+### 0.1.0
+
+- Compare terminal output and browser views on committed revisions in disposable worktrees. Return local PNGs and command status to the caller.
+
 ## writer-guard
 
 ### 0.1.1

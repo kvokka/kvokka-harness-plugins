@@ -6,6 +6,11 @@
   "description": "Plugins for Claude Code and Codex: one directory per plugin for both harnesses.",
   "plugins": [
     {
+      "name": "before-after",
+      "source": "./plugins/before-after",
+      "description": "Capture a command or browser scenario at two Git revisions as a pair of PNGs."
+    },
+    {
       "name": "dcg",
       "source": "./plugins/dcg",
       "description": "Every shell command of a session goes through dcg (destructive_command_guard) before it runs."
