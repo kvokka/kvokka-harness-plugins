@@ -1,0 +1,9 @@
+{
+  "name": "before-after",
+  "version": "0.1.0",
+  "description": "Capture a command or browser scenario at two Git revisions as a pair of PNGs.",
+  "author": {
+    "name": "kvokka"
+  },
+  "license": "MIT"
+}

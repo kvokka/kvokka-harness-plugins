@@ -10,4 +10,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -q && sudo apt-get install -yq jq shellcheck
+      - uses: astral-sh/setup-uv@v7
+      - run: plugins/before-after/skills/before-after/scripts/before-after install
       - run: tests/run
