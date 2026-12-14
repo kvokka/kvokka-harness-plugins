@@ -13,6 +13,12 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 - The hook `agent-mail-reservations` (agent-mail 0.2.0); its output shows on a passing commit too.
 
+## review-guard
+
+### 0.1.0
+
+- Require a fresh review record for direct edits in selected areas of a checkout, separately for each agent.
+
 ## before-after
 
 ### 0.1.0

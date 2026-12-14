@@ -39,6 +39,11 @@
       "name": "writer-guard",
       "source": "./plugins/writer-guard",
       "description": "Reserve direct edits to public documentation for the writer subagent in projects that opt in."
+    },
+    {
+      "name": "review-guard",
+      "source": "./plugins/review-guard",
+      "description": "Require the current review record before direct edits in the areas a project names."
     }
   ]
 }

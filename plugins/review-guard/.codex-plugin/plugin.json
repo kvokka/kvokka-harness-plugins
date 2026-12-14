@@ -1,0 +1,12 @@
+{
+  "name": "review-guard",
+  "version": "0.1.0",
+  "description": "Require the current review record before direct edits in the areas a project names.",
+  "author": {
+    "name": "kvokka"
+  },
+  "license": "MIT",
+  "interface": {
+    "displayName": "review-guard"
+  }
+}
