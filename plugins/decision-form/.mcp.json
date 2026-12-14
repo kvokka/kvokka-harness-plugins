@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "form": {
+      "command": "sh",
+      "args": ["-c", "cd \"${CLAUDE_PLUGIN_ROOT}\" 2>/dev/null; exec python3 server"],
+      "cwd": "."
+    }
+  }
+}

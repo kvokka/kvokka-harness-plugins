@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""MCP server on stdio: one tool that puts decisions to the user as a form in clients that render MCP Apps."""
+
+import html
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+CONFIG = Path("~/.config/decision-form").expanduser()
+URI = "ui://decision-form/form.html"
+MIME = "text/html;profile=mcp-app"
+TOOL = {
+    "name": "decide",
+    "description": (
+        "Put questions to the user as one form instead of a list in your reply. Each question is a decision that "
+        "shows your recommended answer as its title and opens to the reasons and the other answers; the user "
+        "changes only what they disagree with. It is for two or more questions that each have an answer you "
+        "recommend, in a graphical client that renders MCP Apps; in a terminal ask in text. Do not repeat the "
+        "questions in your reply."
+    ),
+    "inputSchema": {
+        "type": "object",
+        "required": ["decisions"],
+        "properties": {"decisions": {
+            "type": "array",
+            "minItems": 1,
+            "description": "The decisions, in the order to settle them.",
+            "items": {
+                "type": "object",
+                "required": ["options"],
+                "properties": {"options": {
+                    "type": "array",
+                    "minItems": 1,
+                    "description": "The answers: your recommendation first, the others from most to least fitting.",
+                    "items": {
+                        "type": "object",
+                        "required": ["title"],
+                        "properties": {
+                            "title": {"type": "string",
+                                      "description": "The answer as one short statement: `Keep sessions in Redis`."},
+                            "detail": {"type": "string",
+                                       "description": "Why, and what it costs. Plain text."},
+                        },
+                    },
+                }},
+            },
+        }},
+    },
+    "_meta": {"ui": {"resourceUri": URI}},
+}
+SHOWN = (
+    "The form is in front of the user. End your turn: their answer comes as their next message. It lists only the "
+    "decisions they changed, as `<number>: <answer>`; every other decision stands as its first option. If they "
+    "say no form appeared, put the same decisions to them as text."
+)
+
+
+def page():
+    """The form, with the user's stylesheet in place of the built-in look and the user's data attributes."""
+    before, look, after = (ROOT / "form.html").read_text().split("/*look*/")
+    sheet, data = CONFIG / "style.css", CONFIG / "data"
+    attributes = "".join(f' data-{html.escape(name)}="{html.escape(value)}"' for name, _, value in
+                         (word.partition("=") for word in (data.read_text().split() if data.exists() else [])))
+    return (before + (sheet.read_text() if sheet.exists() else look) + after).replace(" data-user", attributes)
+
+
+def valid(args):
+    decisions = args.get("decisions")
+    return isinstance(decisions, list) and decisions and all(
+        isinstance(d, dict) and isinstance(d.get("options"), list) and d["options"] and all(
+            isinstance(o, dict) and isinstance(o.get("title"), str) and isinstance(o.get("detail", ""), str)
+            for o in d["options"])
+        for d in decisions)
+
+
+def answer(method, params):
+    if method == "initialize":
+        version = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())["version"]
+        return {"protocolVersion": params["protocolVersion"], "capabilities": {"tools": {}, "resources": {}},
+                "serverInfo": {"name": "decision-form", "version": version}}
+    if method == "ping":
+        return {}
+    if method == "tools/list":
+        return {"tools": [TOOL]}
+    if method == "tools/call" and params.get("name") == TOOL["name"]:
+        if valid(params.get("arguments") or {}):
+            return {"content": [{"type": "text", "text": SHOWN}]}
+        return {"isError": True, "content": [{"type": "text", "text": "`decisions` does not fit the tool's schema."}]}
+    if method == "resources/list":
+        return {"resources": [{"uri": URI, "name": "Decisions", "mimeType": MIME}]}
+    if method == "resources/read" and params.get("uri") == URI:
+        return {"contents": [{"uri": URI, "mimeType": MIME, "text": page()}]}
+    raise LookupError(f"decision-form does not answer {method} {json.dumps(params)}")
+
+
+for line in sys.stdin:
+    message = json.loads(line)
+    if "id" not in message or "method" not in message:
+        continue
+    reply = {"jsonrpc": "2.0", "id": message["id"]}
+    try:
+        reply["result"] = answer(message["method"], message.get("params") or {})
+    except Exception as error:  # the client shows the reason: an unknown request, a style that cannot be read
+        reply["error"] = {"code": -32601 if isinstance(error, LookupError) else -32603, "message": str(error)}
+    print(json.dumps(reply), flush=True)

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>Decisions</title>
+<style>
+body { margin: 0; }
+/* the frame takes the height of the content and the form the width of the frame, whatever the user's sheet sets */
+html, body, .eva-root, .eu-shell { min-height: 0 !important; }
+.eu-accordion { box-sizing: border-box; max-width: none !important; }
+[hidden] { display: none !important; }
+.eu-textarea { display: block; box-sizing: border-box; width: 100%; margin-top: 8px; resize: vertical; }
+.df-option { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 6px 0; cursor: pointer; }
+.df-option input { margin: 3px 0 0; accent-color: var(--eu-accent); }
+.df-option b { color: var(--eu-ink); }
+.df-option span { grid-column: 2; white-space: pre-wrap; }
+.df-foot { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.df-status { color: var(--eu-muted); white-space: pre-wrap; }
+/*look*/
+.eu-shell {
+  --eu-bg: var(--color-background-primary, Canvas);
+  --eu-surface: var(--color-background-secondary, Canvas);
+  --eu-ink: var(--color-text-primary, CanvasText);
+  --eu-muted: var(--color-text-secondary, GrayText);
+  --eu-accent: var(--color-ring-primary, AccentColor);
+  --eu-accent-ink: var(--color-background-primary, Canvas);
+  --eu-border: var(--color-border-primary, GrayText);
+  --eu-border-soft: var(--color-border-secondary, var(--eu-border));
+  color: var(--eu-ink);
+  font: 14px/1.5 var(--font-sans, system-ui, sans-serif);
+}
+.eu-accordion { border: 1px solid var(--eu-border); border-radius: var(--border-radius-md, 8px); background: var(--eu-surface); overflow: hidden; }
+.eu-acc-item + .eu-acc-item { border-top: 1px solid var(--eu-border-soft); }
+.eu-acc-header { margin: 0; font: inherit; }
+.eu-acc-trigger {
+  width: 100%; display: grid; grid-template-columns: 2ch 1fr auto 1ch; align-items: baseline; gap: 10px;
+  padding: 10px 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.eu-acc-num { color: var(--eu-muted); }
+.eu-acc-jp { color: var(--eu-accent); font-size: 12px; }
+.eu-acc-chevron { color: var(--eu-muted); transition: transform 120ms; }
+.eu-acc-trigger[aria-expanded="true"] .eu-acc-chevron { transform: rotate(90deg); }
+.eu-acc-panel { padding: 0 12px 12px calc(2ch + 22px); color: var(--eu-muted); }
+.eu-textarea { padding: 6px 8px; border: 1px solid var(--eu-border); border-radius: var(--border-radius-md, 8px); background: var(--eu-bg); color: var(--eu-ink); font: inherit; }
+.eu-btn { padding: 6px 14px; border: 1px solid var(--eu-accent); border-radius: var(--border-radius-md, 8px); background: var(--eu-accent); color: var(--eu-accent-ink); font: inherit; cursor: pointer; }
+.eu-btn:disabled { opacity: 0.4; cursor: default; }
+:focus-visible { outline: 2px solid var(--eu-accent); outline-offset: -2px; }
+/*look*/
+</style>
+<div class="eva-root">
+  <form class="eu-shell" data-user>
+    <div class="eu-accordion"></div>
+    <div class="df-foot">
+      <button class="eu-btn" data-variant="primary" disabled>Send</button>
+      <span class="df-status" role="status"></span>
+    </div>
+  </form>
+</div>
+<script>
+const host = window.parent, page = document.documentElement, form = document.querySelector('form');
+const list = form.querySelector('.eu-accordion'), send = form.querySelector('.eu-btn'), status = form.querySelector('.df-status');
+const waiting = new Map();
+let decisions = [], calls = 0;
+
+const post = message => host.postMessage({ jsonrpc: '2.0', ...message }, '*');
+const request = (method, params) => new Promise((done, failed) => {
+  waiting.set(++calls, [done, failed]);
+  post({ id: calls, method, params });
+});
+const el = (tag, props, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+
+function context(given) {
+  for (const [name, value] of Object.entries(given?.styles?.variables ?? {})) if (value) page.style.setProperty(name, value);
+  if (given?.theme) page.style.colorScheme = given.theme;
+}
+
+function show(given) {
+  decisions = given;
+  list.replaceChildren(...decisions.map((decision, i) => {
+    const title = el('span', { textContent: decision.options[0].title });
+    const changed = el('span', { className: 'eu-acc-jp' });
+    const trigger = el('button', { type: 'button', className: 'eu-acc-trigger' },
+      el('span', { className: 'eu-acc-num', textContent: i + 1 }), title, changed,
+      el('span', { className: 'eu-acc-chevron', textContent: '›' }));
+    const own = el('textarea', { className: 'eu-textarea', name: 'own' + i, rows: 2, placeholder: 'Your own answer, or a note' });
+    const panel = el('div', { className: 'eu-acc-panel', hidden: true },
+      ...decision.options.map((option, j) => el('label', { className: 'df-option' },
+        el('input', { type: 'radio', name: 'pick' + i, value: j, checked: !j }),
+        el('b', { textContent: option.title + (j ? '' : ' (recommended)') }),
+        el('span', { textContent: option.detail ?? '' }))),
+      own);
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.onclick = () => trigger.setAttribute('aria-expanded', !(panel.hidden = !panel.hidden));
+    panel.oninput = () => {
+      const pick = +new FormData(form).get('pick' + i);
+      title.textContent = decision.options[pick].title;
+      changed.textContent = pick || own.value.trim() ? 'changed' : '';
+    };
+    return el('div', { className: 'eu-acc-item' }, el('h3', { className: 'eu-acc-header' }, trigger), panel);
+  }));
+  send.disabled = false;
+}
+
+form.onsubmit = async event => {
+  event.preventDefault();
+  const fields = new FormData(form);
+  const lines = decisions.flatMap((decision, i) => {
+    const pick = +fields.get('pick' + i), own = fields.get('own' + i).trim();
+    return pick || own ? [`${i + 1}: ${[pick ? decision.options[pick].title : '', own].filter(Boolean).join(' — ')}`] : [];
+  });
+  const text = lines.length
+    ? ['My answers. Every decision I do not list stands as you recommended.', ...lines].join('\n')
+    : `All ${decisions.length} decisions stand as you recommended.`;
+  send.disabled = true;
+  try {
+    if ((await request('ui/message', { role: 'user', content: [{ type: 'text', text }] }))?.isError) throw 0;
+    for (const field of form.querySelectorAll('input, textarea')) field.disabled = true;
+    status.textContent = 'Sent.';
+  } catch {
+    send.disabled = false;
+    status.textContent = 'This client did not take the answer. Send it as a message:\n' + text;
+  }
+};
+
+addEventListener('message', ({ source, data }) => {
+  if (source !== host || data?.jsonrpc !== '2.0') return;
+  if (data.method === 'ui/notifications/tool-input') show(data.params.arguments.decisions);
+  else if (data.method === 'ui/notifications/host-context-changed') context(data.params);
+  else if (data.method && data.id !== undefined) post({ id: data.id, result: {} }); // ping, ui/resource-teardown
+  else if (waiting.has(data.id)) {
+    const [done, failed] = waiting.get(data.id);
+    waiting.delete(data.id);
+    data.error ? failed(data.error) : done(data.result);
+  }
+});
+new ResizeObserver(() => post({
+  method: 'ui/notifications/size-changed',
+  params: { width: page.scrollWidth, height: Math.ceil(page.getBoundingClientRect().height) },
+})).observe(page);
+request('ui/initialize', { protocolVersion: '2026-01-26', appInfo: { name: 'decision-form', version: '1' }, appCapabilities: {} })
+  .then(result => {
+    context(result?.hostContext);
+    post({ method: 'ui/notifications/initialized' });
+  });
+</script>
+</html>
