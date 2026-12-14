@@ -1,7 +1,7 @@
 {
-  "name": "review-guard",
+  "name": "read-guard",
   "version": "0.1.0",
-  "description": "Require the current review record before direct edits in the areas a project names.",
+  "description": "Require an agent to read the files its rules name before direct edits of the paths they cover.",
   "author": {
     "name": "kvokka"
   },

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check delivery of a project's review record to this agent in this checkout."""
+"""Check that this agent received the file each rule names before a direct edit of the paths the rule covers."""
 
 import hashlib
 import json
@@ -33,13 +33,14 @@ def paths(event):
         yield args["file_path"]
 
 
+def both(path):
+    # The path as named (a link included) and what it points at.
+    return {Path(os.path.abspath(path)), path.resolve()}
+
+
 def deny(action):
-    print(f"review-guard: {action}", file=sys.stderr)
+    print(f"read-guard: {action}", file=sys.stderr)
     sys.exit(2)
-
-
-def context(message):
-    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": message}}))
 
 
 def contains(value, text):
@@ -53,41 +54,51 @@ def guard(event):
         return
     cwd = Path(event["cwd"]).resolve()
     root = next((p for p in (cwd, *cwd.parents) if (p / ".git").exists()), None)
-    if not root or not (root / ".review-guard.json").is_file():
+    project = root / ".read-guard.json" if root else None
+    configs = [project] if project and project.is_file() else []
+    if os.environ.get("READ_GUARD_CONFIG"):
+        configs.append(Path(os.environ["READ_GUARD_CONFIG"]))
+    if not configs:
         return
-    config = json.loads((root / ".review-guard.json").read_text())
-    scopes = [root / area for area in config["areas"]]
-    record = root / config["record"]
     reading = event["hook_event_name"] == "PostToolUse"
-    targets = {p for name in paths(event)
-               for p in (Path(os.path.abspath(cwd / name)), (cwd / name).resolve())}
-    covered = any(p.is_relative_to(area) for p in targets for area in scopes)
-    if not covered and record not in targets:
-        return
-    if (record.resolve() != record or not record.is_relative_to(root) or record.suffix != ".md"
-            or ".git" in record.relative_to(root).parts):
-        deny("Point .review-guard.json at a regular Markdown file in this checkout.")
-    if not record.is_file() or not (text := record.read_text().strip()):
-        if not reading and targets == {record}:
-            return
-        deny(f"Restore {record} separately before editing this area.")
-    key = [event["session_id"], event.get("agent_id"), str(record)]
-    data = Path(os.environ["CLAUDE_PLUGIN_DATA"])
-    receipt = data / hashlib.sha256(json.dumps(key).encode()).hexdigest()
-    digest = hashlib.sha256(text.encode()).hexdigest()
-    if receipt.exists() and receipt.read_text() == digest:
-        return
-    instruction = f"Read {record} with Read or cat before recommendations or edits. Reopen only with new evidence."
-    if not reading:
-        deny(instruction)
-    # A project cannot cause another file's contents to be sent to the model.
-    if record not in targets:
-        context(instruction)
-        return
-    if not contains(event.get("tool_response"), text):
-        context(f"{instruction}\n{text}")
-    data.mkdir(parents=True, exist_ok=True)
-    receipt.write_text(digest)
+    targets = {p for name in paths(event) for p in both(cwd / name)}
+    unread, notes = {}, []
+    for config in configs:
+        for rule in json.loads(config.read_text()):
+            # A rule's relative paths start at the directory of the file that holds it.
+            named = config.parent / rule["read"]
+            file = named.resolve()
+            areas = {area for path in rule["edit"] for area in both(config.parent / path)}
+            if file not in targets and not any(p.is_relative_to(area) for p in targets for area in areas):
+                continue
+            # A project cannot cause another file's contents to be sent to the model.
+            if config == project and (file != named or not file.is_relative_to(root)
+                                      or ".git" in file.relative_to(root).parts):
+                deny(f"Point {config} at regular files in this checkout, not {named}.")
+            if not file.is_file() or not (text := file.read_text().strip()):
+                if not reading and targets == {file}:
+                    continue
+                deny(f"Restore {file} separately before editing what it covers.")
+            key = [event["session_id"], event.get("agent_id"), str(file)]
+            data = Path(os.environ["CLAUDE_PLUGIN_DATA"])
+            receipt = data / hashlib.sha256(json.dumps(key).encode()).hexdigest()
+            digest = hashlib.sha256(text.encode()).hexdigest()
+            if receipt.exists() and receipt.read_text() == digest:
+                continue
+            if not reading or file not in targets:
+                unread[file] = None
+                continue
+            if not contains(event.get("tool_response"), text):
+                notes.append(f"{file} in full:\n{text}")
+            data.mkdir(parents=True, exist_ok=True)
+            receipt.write_text(digest)
+    if unread:
+        notes.insert(0, f"Read {' and '.join(map(str, unread))} with Read or cat before editing here.")
+        if not reading:
+            deny(notes[0])
+    if notes:
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse",
+                                                 "additionalContext": "\n".join(notes)}}))
 
 
 guard(json.load(sys.stdin))

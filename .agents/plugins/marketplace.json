@@ -89,10 +89,10 @@
       "category": "Coding"
     },
     {
-      "name": "review-guard",
+      "name": "read-guard",
       "source": {
         "source": "local",
-        "path": "./plugins/review-guard"
+        "path": "./plugins/read-guard"
       },
       "policy": {
         "installation": "AVAILABLE",
