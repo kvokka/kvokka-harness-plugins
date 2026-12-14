@@ -13,6 +13,22 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 - The hook `agent-mail-reservations` (agent-mail 0.2.0); its output shows on a passing commit too.
 
+## decision-form
+
+### 0.1.0
+
+- The tool `decide` puts an agent's decisions to the user as a form in clients that render MCP Apps: each row shows
+  the recommended answer and opens to the others. The form posts the changed decisions as the user's message.
+- The files `style.css` and `data` in `~/.config/decision-form` restyle the form; the skill `decision-form-style`
+  changes them on request.
+
+## grill-me-gently
+
+### 0.1.0
+
+- The skill `grill-me-gently`, short `gmg`: the grill-me interview with each round of questions as a form of
+  decision-form.
+
 ## read-guard
 
 ### 0.1.0

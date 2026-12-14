@@ -44,6 +44,16 @@
       "name": "read-guard",
       "source": "./plugins/read-guard",
       "description": "Require an agent to read the files its rules name before direct edits of the paths they cover."
+    },
+    {
+      "name": "decision-form",
+      "source": "./plugins/decision-form",
+      "description": "An agent puts its decisions to the user as a form: each shows the recommended answer and opens to the others."
+    },
+    {
+      "name": "grill-me-gently",
+      "source": "./plugins/grill-me-gently",
+      "description": "A relentless interview about a plan, each round a form of recommended answers: the grill-me skill on decision-form."
     }
   ]
 }

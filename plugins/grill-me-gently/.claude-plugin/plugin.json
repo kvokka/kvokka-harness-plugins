@@ -1,0 +1,10 @@
+{
+  "name": "grill-me-gently",
+  "version": "0.1.0",
+  "description": "A relentless interview about a plan, each round a form of recommended answers: the grill-me skill on decision-form.",
+  "author": {
+    "name": "kvokka"
+  },
+  "license": "MIT",
+  "dependencies": ["decision-form"]
+}
