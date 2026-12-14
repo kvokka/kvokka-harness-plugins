@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Check that this agent received the file each rule names before a direct edit of the paths the rule covers."""
+
+import hashlib
+import json
+import os
+import re
+import shlex
+import sys
+from pathlib import Path
+
+HEADER = re.compile(r"\*\*\* (Add File|Delete File|Update File|Move to): (.+)")
+
+
+def paths(event):
+    tool, args = event["tool_name"], event["tool_input"]
+    if tool == "apply_patch":
+        # In an Update hunk a leading space marks context, even on a line that looks like a header.
+        updating = False
+        for line in args["command"].split("\n"):
+            header = HEADER.fullmatch(line.rstrip() if updating else line.strip())
+            if header:
+                updating = header[1] in ("Update File", "Move to")
+                yield header[2]
+    elif tool == "Bash":
+        try:
+            words = shlex.split(args["command"])
+        except ValueError:
+            return
+        if words[:-1] in (["cat"], ["cat", "--"]):
+            yield words[-1]
+    else:
+        yield args["file_path"]
+
+
+def both(path):
+    # The path as named (a link included) and what it points at.
+    return {Path(os.path.abspath(path)), path.resolve()}
+
+
+def deny(action):
+    print(f"read-guard: {action}", file=sys.stderr)
+    sys.exit(2)
+
+
+def contains(value, text):
+    if isinstance(value, dict):
+        return any(contains(v, text) for v in value.values())
+    return isinstance(value, str) and text in value
+
+
+def guard(event):
+    if event.get("tool_target_is_remote") or not event.get("cwd"):
+        return
+    cwd = Path(event["cwd"]).resolve()
+    root = next((p for p in (cwd, *cwd.parents) if (p / ".git").exists()), None)
+    project = root / ".read-guard.json" if root else None
+    configs = [project] if project and project.is_file() else []
+    if os.environ.get("READ_GUARD_CONFIG"):
+        configs.append(Path(os.environ["READ_GUARD_CONFIG"]))
+    if not configs:
+        return
+    reading = event["hook_event_name"] == "PostToolUse"
+    targets = {p for name in paths(event) for p in both(cwd / name)}
+    unread, notes = {}, []
+    for config in configs:
+        for rule in json.loads(config.read_text()):
+            # A rule's relative paths start at the directory of the file that holds it.
+            named = config.parent / rule["read"]
+            file = named.resolve()
+            areas = {area for path in rule["edit"] for area in both(config.parent / path)}
+            if file not in targets and not any(p.is_relative_to(area) for p in targets for area in areas):
+                continue
+            # A project cannot cause another file's contents to be sent to the model.
+            if config == project and (file != named or not file.is_relative_to(root)
+                                      or ".git" in file.relative_to(root).parts):
+                deny(f"Point {config} at regular files in this checkout, not {named}.")
+            if not file.is_file() or not (text := file.read_text().strip()):
+                if not reading and targets == {file}:
+                    continue
+                deny(f"Restore {file} separately before editing what it covers.")
+            key = [event["session_id"], event.get("agent_id"), str(file)]
+            data = Path(os.environ["CLAUDE_PLUGIN_DATA"])
+            receipt = data / hashlib.sha256(json.dumps(key).encode()).hexdigest()
+            digest = hashlib.sha256(text.encode()).hexdigest()
+            if receipt.exists() and receipt.read_text() == digest:
+                continue
+            if not reading or file not in targets:
+                unread[file] = None
+                continue
+            if not contains(event.get("tool_response"), text):
+                notes.append(f"{file} in full:\n{text}")
+            data.mkdir(parents=True, exist_ok=True)
+            receipt.write_text(digest)
+    if unread:
+        notes.insert(0, f"Read {' and '.join(map(str, unread))} with Read or cat before editing here.")
+        if not reading:
+            deny(notes[0])
+    if notes:
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse",
+                                                 "additionalContext": "\n".join(notes)}}))
+
+
+guard(json.load(sys.stdin))

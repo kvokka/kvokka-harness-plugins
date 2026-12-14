@@ -39,6 +39,11 @@
       "name": "writer-guard",
       "source": "./plugins/writer-guard",
       "description": "Reserve direct edits to public documentation for the writer subagent in projects that opt in."
+    },
+    {
+      "name": "read-guard",
+      "source": "./plugins/read-guard",
+      "description": "Require an agent to read the files its rules name before direct edits of the paths they cover."
     }
   ]
 }

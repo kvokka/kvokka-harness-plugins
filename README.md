@@ -12,6 +12,7 @@ marketplace and enable the ones a session needs. They also run under
 | [context-budget](plugins/context-budget/README.md) | past a soft context limit the agent wraps up; past a hard one the session stops, its state in a file |
 | [shell-tools](plugins/shell-tools/README.md) | agents search with `rg` and `ast-grep` and read JSON with `toon` |
 | [gate-guard](plugins/gate-guard/README.md) | the gate, a whole suite and the linter stay the gate's: an agent runs tests by a filter |
+| [read-guard](plugins/read-guard/README.md) | an agent reads the files its rules name before it edits the paths they cover |
 | [writer-guard](plugins/writer-guard/README.md) | projects can reserve direct edits to public documentation for the writer subagent |
 | [warm-worktrees](plugins/warm-worktrees/README.md) | a Claude subagent's worktree goes beside T3's, with a copy-on-write clone of the cargo build |
 
@@ -31,7 +32,7 @@ a tool fails and names the command.
 | `rg` | shell-tools | `mise use -g ripgrep` |
 | `ast-grep` | shell-tools | `mise use -g ast-grep` |
 | `toon` | shell-tools | `mise use -g github:Dicklesworthstone/toon_rust` |
-| `python3` | `bin/codex-trusted`, writer-guard | `mise use -g python` |
+| `python3` | `bin/codex-trusted`, writer-guard, read-guard | `mise use -g python` |
 | `git` | context-budget, warm-worktrees, gate-guard | the system's package manager (mise has no `git`) |
 
 ## Install

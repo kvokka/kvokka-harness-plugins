@@ -1,0 +1,12 @@
+{
+  "name": "read-guard",
+  "version": "0.1.0",
+  "description": "Require an agent to read the files its rules name before direct edits of the paths they cover.",
+  "author": {
+    "name": "kvokka"
+  },
+  "license": "MIT",
+  "interface": {
+    "displayName": "read-guard"
+  }
+}

@@ -13,6 +13,13 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 - The hook `agent-mail-reservations` (agent-mail 0.2.0); its output shows on a passing commit too.
 
+## read-guard
+
+### 0.1.0
+
+- Refuse direct edits of the paths a rule covers until the agent has read the file the rule names. A project gives
+  rules in `.read-guard.json`, a caller in the file `READ_GUARD_CONFIG` names.
+
 ## before-after
 
 ### 0.1.0
