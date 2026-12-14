@@ -36,6 +36,9 @@ tests/run                                  the test runner; tests/<name>.sh and 
 11. Less code is better; no stubs, no code "for later".
 12. The product is in English. Tests live in `tests/`; CI runs them and `shellcheck`.
 13. The Codex trust wrapper is temporary: delete it once Codex or T3 trusts plugin hooks on their own.
+14. A plugin is general-purpose: it carries no name or rule of a particular project or workflow and takes its
+    settings from where it is called (the project's root, the profile that enables it). Prefer a reusable plugin to
+    a single-purpose one when the abstraction is cheap: the next use is then a setting, not another plugin.
 
 ## Working on a plugin
 
