@@ -15,6 +15,10 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## decision-form
 
+### 0.2.1
+
+- The **Your own answer** field now shows five lines by default, up from two.
+
 ### 0.2.0
 
 - Each decision now requires a short `topic`, the `question` and its `context`. Open a row to read the

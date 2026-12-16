@@ -97,7 +97,7 @@ function show(decisions) {
       el('span', { className: 'eu-acc-chevron', textContent: '›' }));
     const radio = (value, defaultChecked = false) => el('input', { type: 'radio', name: 'pick' + i, value, defaultChecked });
     const custom = radio('');
-    const own = el('textarea', { className: 'eu-textarea', rows: 2, ariaLabel: 'Your own answer' });
+    const own = el('textarea', { className: 'eu-textarea', rows: 5, ariaLabel: 'Your own answer' });
     const question = el('h4', { id: 'question' + i, className: 'df-question', textContent: decision.question });
     const context = el('p', { id: 'context' + i, className: 'df-context', textContent: decision.context });
     const panel = el('div', { className: 'eu-acc-panel', hidden: true }, question, context,
