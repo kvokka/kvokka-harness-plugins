@@ -50,8 +50,8 @@ T3 Code shows the form in the threads of Claude Code and of Codex. Follow the se
 run, then start a new thread. To give the plugin to one provider instance only, see
 [Using with T3 Code](../../README.md#using-with-t3-code).
 
-You can switch threads and return to a draft while the plugin session is running. T3 Code asks for
-confirmation when you press **Send**. If you cancel, you can keep editing.
+You can switch threads and return to a draft for 24 hours after your last change, as long as the plugin
+session is running. T3 Code asks for confirmation when you press **Send**. If you cancel, you can keep editing.
 
 </details>
 

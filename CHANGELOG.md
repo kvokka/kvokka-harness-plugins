@@ -15,6 +15,10 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## decision-form
 
+### 0.2.3
+
+- Expire drafts and sent markers after 24 hours without changes. The next cache access removes expired entries.
+
 ### 0.2.2
 
 - Restore typed answers, selections and expanded rows when you return to a thread in T3 Code.

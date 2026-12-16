@@ -64,6 +64,10 @@ The form uses the app-only tool `form_view` to cache its text, choices and expan
 memory under that ID. The plugin keeps drafts out of files and model messages. Restoring a draft requires
 the same running server and a client that supports tool calls from the form.
 
+Drafts expire 24 hours after the last change. Reopening a form does not extend that time. The server
+removes expired entries the next time it creates, reads or updates a form. Ending the session clears
+the entire cache.
+
 **Send** posts one message to the conversation in the user's name through the client (`ui/message`). The message
 lists each changed row by number with either the selected option's title or the topic and your full answer.
 
@@ -75,13 +79,13 @@ My answers. Every decision I do not list stands as you recommended.
 
 With no change the message is `All 3 decisions stand as you recommended.` T3 Code asks you to confirm the
 message. Cancelling leaves the draft editable. Once the client accepts the message, the form locks and
-discards the cached answers.
+discards the cached answers. The server keeps the sent marker for 24 hours.
 
 ## When something fails
 
 | What the user sees | Cause | What to do |
 |---|---|---|
 | A tool call and no form | The client does not render MCP Apps, or the feature is off. | Tell the agent no form appeared: it asks in text. Check the client's section of the [README](../README.md#install). |
-| `Draft unavailable` | The client could not reach the form's session. | Keep the form open until you send your answers. |
+| `Draft unavailable` | The form expired or the client could not reach its session. | Keep the form open until you send your answers. |
 | `This client did not take the answer` beside **Send**, with the answer | The client refused the message. | Paste the answer into the conversation. |
 | A tool call and no form after a style change | The server cannot read `style.css` or `data`. | Fix the file, or remove both: see [styles](styles.md). |

@@ -7,10 +7,12 @@
 
 import json
 import os
+import runpy
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from playwright.sync_api import sync_playwright
 
@@ -96,6 +98,30 @@ class DecisionForm(unittest.TestCase):
         self.assertIn(".eu-acc-trigger {", page)
         self.assertIn('<form class="eu-shell">', page)
         self.assertNotIn("/*look*/", page)
+
+    def test_view_expiry(self):
+        with patch("sys.stdin", []), patch.dict(os.environ, HOME=str(self.tmp)):
+            server = runpy.run_path(str(PLUGIN / "server"))
+        view, page, views = server["form_view"], server["page"], server["views"]
+        with patch("time.monotonic", return_value=0) as clock:
+            page()
+            page()
+            page()
+            edited, idle, sent = views
+            view(dict(id=sent, revision=1, sent=True))
+            clock.return_value = 3600
+            view(dict(id=edited, revision=2, rows=[{"text": "draft"}]))
+            clock.return_value = 86400 - 1
+            self.assertTrue(view(dict(id=sent))["_meta"]["sent"])
+            self.assertIn("_meta", view(dict(id=idle)))
+            view(dict(id=edited, revision=1, rows=[]))  # stale edits do not extend the lifetime
+            clock.return_value = 86400
+            self.assertEqual(view(dict(id=edited))["_meta"]["rows"], [{"text": "draft"}])
+            self.assertEqual(list(views), [edited])
+            clock.return_value += 3600
+            page()
+            self.assertNotIn(edited, views)
+            self.assertTrue(view(dict(id=edited, revision=3, rows=[]))["isError"])
 
     def test_remount_in_a_sandboxed_chat(self):
         with subprocess.Popen(["python3", "server"], cwd=PLUGIN, env=os.environ | {"HOME": str(self.tmp)},
