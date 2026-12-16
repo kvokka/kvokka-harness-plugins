@@ -2,8 +2,8 @@
 
 An agent that needs several decisions from you usually writes a long list of questions, and you type an answer
 to each. This plugin gives the agent a tool that shows one form instead. Each row is the answer the agent
-recommends. Leave a row alone to agree. Open a row to pick another answer or to write your own. **Send** posts
-your changes to the conversation as one message.
+recommends. Leave a row alone to agree. Open a row to read the question and its context, compare the options
+or write your own answer. **Send** posts your changes to the conversation as one message.
 
 ![An agent shows three decisions; the user changes two and sends the answer](docs/img/demo.gif)
 
@@ -92,8 +92,8 @@ the form.
 
   ```markdown
   When you are about to ask me 4 or more questions in one message, call the tool `decide` of decision-form
-  instead of writing them. Give each question the answer you recommend first, then the other answers. In a
-  terminal ask in text.
+  instead of writing them. Give each decision a short topic, the question and its context. Write the answers
+  as short statements with your recommendation first. In a terminal ask in text.
   ```
 
 If you see a tool call and no form, tell the agent: it asks in text.

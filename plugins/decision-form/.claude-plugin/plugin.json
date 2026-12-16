@@ -1,7 +1,7 @@
 {
   "name": "decision-form",
-  "version": "0.1.1",
-  "description": "An agent puts its decisions to the user as a form: each shows the recommended answer and opens to the others.",
+  "version": "0.2.0",
+  "description": "Each row shows a recommended answer. Open it to see the question, context and options.",
   "author": {
     "name": "kvokka"
   },

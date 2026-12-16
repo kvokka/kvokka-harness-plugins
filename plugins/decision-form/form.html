@@ -10,11 +10,19 @@ html, body, .eva-root, .eu-shell { min-height: 0 !important; }
 .eu-accordion { box-sizing: border-box; max-width: none !important; }
 [hidden] { display: none !important; }
 .eu-textarea { display: block; box-sizing: border-box; width: 100%; margin-top: 8px; resize: vertical; }
+.df-question { margin: 0; font: inherit; font-weight: bold; color: var(--eu-ink); }
+.df-context { margin: 4px 0 6px; padding-bottom: 12px; border-bottom: 1px solid var(--eu-border-soft); }
+.df-question, .df-context { white-space: pre-wrap; }
+.eu-acc-trigger, .eu-acc-panel { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .eu-acc-trigger > span:nth-child(2) { grid-column: 2 / 4; }
+  .eu-acc-jp:empty { display: none; }
+  .eu-acc-trigger .eu-acc-jp { grid-area: 2 / 2 / 3 / 4; justify-self: start; transform-origin: left; }
+}
 .df-option { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 6px 0; cursor: pointer; }
 .df-option input { margin: 3px 0 0; accent-color: var(--eu-accent); }
 .df-option b { color: var(--eu-ink); }
 .df-option span { grid-column: 2; white-space: pre-wrap; }
-.df-own-title { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .df-foot { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
 .df-status { color: var(--eu-muted); white-space: pre-wrap; }
 /*look*/
@@ -90,28 +98,33 @@ function show(decisions) {
     const radio = (value, defaultChecked = false) => el('input', { type: 'radio', name: 'pick' + i, value, defaultChecked });
     const custom = radio('');
     const own = el('textarea', { className: 'eu-textarea', rows: 2, ariaLabel: 'Your own answer' });
-    const panel = el('div', { className: 'eu-acc-panel', hidden: true },
+    const question = el('h4', { id: 'question' + i, className: 'df-question', textContent: decision.question });
+    const context = el('p', { id: 'context' + i, className: 'df-context', textContent: decision.context });
+    const panel = el('div', { className: 'eu-acc-panel', hidden: true }, question, context,
       ...decision.options.map((option, j) => el('label', { className: 'df-option' },
         radio(option.title, j === 0),
         el('b', { textContent: option.title + (j ? '' : ' (recommended)') }),
         el('span', { textContent: option.detail ?? '' }))),
       el('label', { className: 'df-option' }, custom, el('b', { textContent: 'Your own answer' })),
       own);
+    panel.setAttribute('role', 'group');
+    panel.setAttribute('aria-labelledby', question.id);
+    panel.setAttribute('aria-describedby', context.id);
     let previous = panel.querySelector(':checked');
     trigger.setAttribute('aria-expanded', 'false');
     trigger.onclick = () => trigger.setAttribute('aria-expanded', !(panel.hidden = !panel.hidden));
     own.oninvalid = () => { if (panel.hidden) trigger.click(); };
     panel.oninput = ({ target }) => {
       if (target === own) {
-        custom.value = own.value.trim();
-        (custom.value ? custom : previous).checked = true;
+        const answer = own.value.trim();
+        custom.value = answer ? `${decision.topic} — ${answer}` : '';
+        (answer ? custom : previous).checked = true;
       } else if (target === custom) own.focus();
       else previous = target;
       own.setCustomValidity(custom.checked && !custom.value ? 'Enter your answer or choose an option.' : '');
       const pick = panel.querySelector(':checked');
-      title.classList.toggle('df-own-title', custom.checked);
-      title.textContent = pick.defaultChecked ? recommended : pick.value || 'Your own answer';
-      changed.textContent = pick.defaultChecked ? '' : 'changed';
+      title.textContent = custom.checked ? decision.topic : pick.defaultChecked ? recommended : pick.value;
+      changed.textContent = custom.checked ? 'Your own answer' : pick.defaultChecked ? '' : 'changed';
     };
     return el('div', { className: 'eu-acc-item' }, el('h3', { className: 'eu-acc-header' }, trigger), panel);
   }));

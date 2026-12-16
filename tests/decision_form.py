@@ -17,7 +17,16 @@ from playwright.sync_api import sync_playwright
 PLUGIN = Path(__file__).resolve().parents[1] / "plugins/decision-form"
 SERVER = json.loads((PLUGIN / ".mcp.json").read_text())["mcpServers"]["form"]
 URI = "ui://decision-form/form.html"
-DECISIONS = [{"options": [{"title": "Keep Redis", "detail": "It is there."}, {"title": "Move to Postgres"}]}]
+DECISIONS = [
+    {"topic": "Session storage", "question": "Where should we store sessions?",
+     "context": "Sessions must survive a restart.\nWe already run Redis and Postgres.",
+     "options": [{"title": "55A. Keep Redis", "detail": "Supports automatic expiry."}, {"title": "55B. Move to Postgres"}]},
+    {"topic": "Sign-in method", "question": "How should people sign in?",
+     "context": "Email delivery can take several minutes.",
+     "options": [{"title": "56B. Sign in with passwords"}, {"title": "56A. Use email links"}]},
+    {"topic": "Session lifetime", "question": "How long should sessions last?",
+     "context": "People often share a device.", "options": [{"title": "7 days"}]},
+]
 
 
 class DecisionForm(unittest.TestCase):
@@ -62,12 +71,24 @@ class DecisionForm(unittest.TestCase):
         call = dict(name="decide", arguments={"decisions": DECISIONS})
         shown, empty, untitled, unknown = self.ask(
             ("tools/call", call), ("tools/call", call | {"arguments": {"decisions": []}}),
-            ("tools/call", call | {"arguments": {"decisions": [{"options": [{"detail": "no title"}]}]}}),
+            ("tools/call", call | {"arguments": {"decisions": [DECISIONS[0] | {"options": [{"detail": "no title"}]}]}}),
             ("tools/list2", {}))
         self.assertNotIn("isError", shown)
         self.assertIn("next message", shown["content"][0]["text"])
         self.assertTrue(empty["isError"] and untitled["isError"])
         self.assertEqual(unknown["code"], -32601)
+
+    def test_decision_requires_topic_question_and_context(self):
+        [tools] = self.ask(("tools/list", {}))
+        schema = tools["tools"][0]["inputSchema"]["properties"]["decisions"]["items"]
+        for key in ("topic", "question", "context"):
+            self.assertIn(key, schema["required"])
+            self.assertEqual(schema["properties"][key]["type"], "string")
+            missing = DECISIONS[0].copy()
+            del missing[key]
+            for item in (missing, DECISIONS[0] | {key: "  "}, DECISIONS[0] | {key: 1}):
+                [reply] = self.ask(("tools/call", dict(name="decide", arguments={"decisions": [item]})))
+                self.assertTrue(reply["isError"])
 
     def test_built_in_look(self):
         page = self.page()
@@ -75,10 +96,7 @@ class DecisionForm(unittest.TestCase):
         self.assertIn('<form class="eu-shell">', page)
         self.assertNotIn("/*look*/", page)
 
-    def test_only_the_checked_answer_appears_in_the_heading_and_message(self):
-        decisions = [{"options": [{"title": "55A. Keep Redis"}, {"title": "55B. Move to Postgres"}]},
-                     {"options": [{"title": "56B. Sign in with passwords"}, {"title": "56A. Use email links"}]},
-                     {"options": [{"title": "7 days"}]}]
+    def test_question_and_context_stay_with_the_selected_answer(self):
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             host = browser.new_page()
@@ -91,18 +109,24 @@ class DecisionForm(unittest.TestCase):
             frame = host.frames[1]
             frame.set_content(self.page())
             host.evaluate("""decisions => frames[0].postMessage({jsonrpc: '2.0',
-              method: 'ui/notifications/tool-input', params: {arguments: {decisions}}}, '*')""", decisions)
+              method: 'ui/notifications/tool-input', params: {arguments: {decisions}}}, '*')""", DECISIONS)
             rows = frame.locator(".eu-acc-item")
             rows.nth(2).wait_for()
             first, second = rows.first, rows.nth(1)
             titles = frame.locator(".eu-acc-trigger span:nth-child(2)")
             self.assertEqual(titles.all_text_contents(), ["Keep Redis", "Sign in with passwords", "7 days"])
+            self.assertTrue(first.locator(".df-question").is_hidden())
             first.get_by_role("button").click()
+            group = first.get_by_role("group", name=DECISIONS[0]["question"])
+            self.assertTrue(group.inner_text().startswith(DECISIONS[0]["question"] + "\n"))
+            self.assertEqual(group.locator(".df-context").inner_text(), DECISIONS[0]["context"])
             recommended, other, custom = first.get_by_role("radio").all()
             field = first.locator("textarea")
             field.fill("My answer")
             self.assertTrue(custom.is_checked() and not recommended.is_checked())
-            self.assertEqual(titles.first.text_content(), "My answer")
+            self.assertEqual(titles.first.text_content(), "Session storage")
+            self.assertEqual(first.locator(".eu-acc-jp").text_content(), "Your own answer")
+            self.assertTrue(group.is_visible())
             field.fill("  ")
             self.assertTrue(recommended.is_checked())
             self.assertEqual(titles.first.text_content(), "Keep Redis")
@@ -123,12 +147,16 @@ class DecisionForm(unittest.TestCase):
             answer = "Use a passkey.\nKeep email links for recovery.\nRemove passwords."
             second.locator("textarea").fill(f" {answer} ")
             second.get_by_role("button").click()
-            self.assertEqual(titles.nth(1).text_content(), answer)
+            self.assertEqual(titles.nth(1).text_content(), "Sign-in method")
+            self.assertNotIn(answer, second.inner_text())
+            second.get_by_role("button").click()
+            self.assertEqual(second.locator("textarea").input_value(), f" {answer} ")
+            self.assertEqual(second.locator(".df-question").inner_text(), DECISIONS[1]["question"])
             frame.get_by_text("Send", exact=True).click()
             frame.get_by_text("Sent.").wait_for()
             self.assertEqual(host.evaluate("window.answer"),
                              "My answers. Every decision I do not list stands as you recommended.\n"
-                             f"1: 55B. Move to Postgres\n2: {answer}")
+                             f"1: 55B. Move to Postgres\n2: Sign-in method — {answer}")
             browser.close()
 
     def test_the_user_styles_the_form(self):

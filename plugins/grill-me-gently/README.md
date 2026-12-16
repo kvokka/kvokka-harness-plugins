@@ -4,7 +4,7 @@
 plan until every decision is settled: round after round of questions, each with the answer the agent recommends.
 This plugin keeps that interview and changes how a round reaches you. In place of a list of questions to answer
 in text, each round is a form of [decision-form](../decision-form/README.md). Leave a row alone to agree. Open a
-row to pick another answer or to write your own.
+row to read the question and its context, compare the options or write your own answer.
 
 ![An agent shows three decisions; the user changes two and sends the answer](../decision-form/docs/img/demo.gif)
 
@@ -14,7 +14,7 @@ row to pick another answer or to write your own.
 
 ## Install
 
-The skill needs the plugin [decision-form](../decision-form/README.md), which needs `python3`.
+The skill needs [decision-form](../decision-form/README.md) 0.2.0 or later and `python3`.
 
 <details>
 <summary><b>Claude Code</b></summary>

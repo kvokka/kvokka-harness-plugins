@@ -15,6 +15,13 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## decision-form
 
+### 0.2.0
+
+- Each decision now requires a short `topic`, the `question` and its `context`. Open a row to read the
+  question and context above the options. Option titles must contain text.
+- A custom answer shows its topic and **Your own answer** in the heading. The message pairs the topic
+  with the full answer.
+
 ### 0.1.1
 
 - Hide prefixes like `55A.` in row headings while the recommended answer is selected.
@@ -28,6 +35,11 @@ Each plugin has its own version; its section lists its releases, newest first.
   changes them on request.
 
 ## grill-me-gently
+
+### 0.2.0
+
+- Give each decision a topic, question and shared context. Write each option as a standalone answer with
+  its own reasons and costs. Requires decision-form 0.2.0 or later.
 
 ### 0.1.0
 

@@ -65,7 +65,9 @@ decisions (`df-foot`) and of hidden panels; everything else is the stylesheet's.
             <span class="eu-acc-jp">changed</span> <span class="eu-acc-chevron">›</span>
           </button>
         </h3>
-        <div class="eu-acc-panel">
+        <div class="eu-acc-panel" role="group" aria-labelledby="question1" aria-describedby="context1">
+          <h4 id="question1" class="df-question">How should people sign in?</h4>
+          <p id="context1" class="df-context">Some customers use shared computers.</p>
           <label class="df-option"><input type="radio"> <b>Sign in with passwords</b> <span>The reasons.</span></label>
           <label class="df-option"><input type="radio"> <b>Your own answer</b></label>
           <textarea class="eu-textarea" aria-label="Your own answer"></textarea>
@@ -80,7 +82,8 @@ decisions (`df-foot`) and of hidden panels; everything else is the stylesheet's.
 ```
 
 A closed row has `aria-expanded="false"` and a `hidden` panel. `eu-acc-jp` is empty until the user changes the
-decision. The answers and the status read `--eu-accent`, `--eu-ink` and `--eu-muted`: define them on `.eu-shell`.
+decision. It shows `changed` for another option and `Your own answer` for a custom answer.
+Define `--eu-accent`, `--eu-ink`, `--eu-muted` and `--eu-border-soft` on `.eu-shell` for the controls, text and divider.
 
 The client's theme arrives as the CSS variables of MCP Apps on `:root`, among them `--color-background-primary`,
 `--color-text-primary`, `--color-border-primary`, `--color-ring-primary`, `--font-sans` and `--border-radius-md`.

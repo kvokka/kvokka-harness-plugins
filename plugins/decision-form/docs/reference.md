@@ -5,21 +5,34 @@ plugin keeps nothing running.
 
 ## The tool
 
-`decide` takes `decisions`, a list in the order to settle them. Each decision has `options`: the answer the agent
-recommends first, then the others from most to least fitting.
+`decide` takes `decisions`, a list in the order to settle them. Each decision needs four fields.
+
+| Field | Meaning |
+|---|---|
+| `topic` | A short, neutral name for the decision. It identifies a custom answer. |
+| `question` | The question the user needs to answer. |
+| `context` | The situation and constraints shared by the options. Line breaks stay. |
+| `options` | One or more answers. Put the recommendation first, then the others from most to least fitting. |
+
+The topic, question, context and option titles must be nonblank strings.
 
 | Field of an option | Type | Meaning |
 |---|---|---|
-| `title` | string, required | The answer as one short statement: `Keep sessions in Redis`. |
-| `detail` | string | Why, and what it costs. Plain text; line breaks stay. |
+| `title` | string, required | A short answer that makes sense on its own. |
+| `detail` | string | Reasons and costs specific to this option. Line breaks stay. |
 
 ```json
 {
   "decisions": [
-    { "options": [
-      { "title": "Keep sessions in Redis", "detail": "Already deployed for the job queue." },
-      { "title": "Store sessions in Postgres", "detail": "One store fewer to run." }
-    ] }
+    {
+      "topic": "Session storage",
+      "question": "Where should we store sessions?",
+      "context": "Sessions must survive app restarts. We already run Redis and Postgres.",
+      "options": [
+        { "title": "Keep sessions in Redis", "detail": "Redis expires old sessions automatically." },
+        { "title": "Store sessions in Postgres", "detail": "We would need a cleanup job." }
+      ]
+    }
   ]
 }
 ```
@@ -39,20 +52,21 @@ The tool names the page `ui://decision-form/form.html` in `_meta.ui.resourceUri`
 [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) reads the page from the server and shows it
 in a sandboxed frame with the tool's arguments.
 
-Each row shows the recommended answer without a leading label like `55A.`. Open the row to see the full labels.
-Choosing another option puts its full title in the heading and marks the row `changed`.
+Each row shows the recommended answer without a leading label like `55A.`. Open the row to read the question
+and its context above the options. Choosing another option puts its full title in the heading and marks the
+row `changed`.
 
-Typing selects **Your own answer** and shows the text in the heading. Clearing the field restores the last
-option you picked. If you pick an option while the field still contains text, the text stays as a draft.
-Select **Your own answer** to use it again.
+Typing selects **Your own answer**. The heading shows the topic and **Your own answer**. Your text stays
+inside the row. Clearing the field restores the last option you picked. If you pick an option while the
+field still contains text, the text stays as a draft. Select **Your own answer** to use it again.
 
 **Send** posts one message to the conversation in the user's name through the client (`ui/message`). The message
-lists each changed row by number with either the selected option's title or the user's own answer in full.
+lists each changed row by number with either the selected option's title or the topic and your full answer.
 
 ```text
 My answers. Every decision I do not list stands as you recommended.
 2: Sign in with passwords
-3: 7 days
+3: Session lifetime — 7 days
 ```
 
 With no change the message is `All 3 decisions stand as you recommended.` After a sent answer the form locks.
