@@ -63,8 +63,9 @@ class DecisionForm(unittest.TestCase):
                                                  ("resources/list", {}), codex=codex)
             self.assertEqual(started["protocolVersion"], "2025-06-18")
             self.assertEqual(started["serverInfo"], {"name": "decision-form", "version": version})
-            [tool] = tools["tools"]
+            tool, view = tools["tools"]
             self.assertEqual(tool["_meta"], {"ui": {"resourceUri": URI}})
+            self.assertEqual(view["_meta"], {"ui": {"visibility": ["app"]}})
             self.assertEqual([resource["uri"] for resource in resources["resources"]], [URI])
 
     def test_call(self):
@@ -95,6 +96,97 @@ class DecisionForm(unittest.TestCase):
         self.assertIn(".eu-acc-trigger {", page)
         self.assertIn('<form class="eu-shell">', page)
         self.assertNotIn("/*look*/", page)
+
+    def test_remount_in_a_sandboxed_chat(self):
+        with subprocess.Popen(["python3", "server"], cwd=PLUGIN, env=os.environ | {"HOME": str(self.tmp)},
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as server, \
+                sync_playwright() as playwright:
+            def rpc(message):
+                server.stdin.write(json.dumps(message) + "\n")
+                server.stdin.flush()
+                return json.loads(server.stdout.readline())
+
+            def snapshot():
+                read = rpc(dict(jsonrpc="2.0", id=1, method="resources/read", params={"uri": URI}))
+                return read["result"]["contents"][0]["text"]
+
+            browser = playwright.chromium.launch()
+            host = browser.new_page()
+            host.expose_function("rpc", rpc)
+            host.set_content("""<script>
+              window.mount = html => {
+                const frame = document.createElement('iframe');
+                frame.sandbox = 'allow-scripts allow-forms';
+                frame.srcdoc = html;
+                document.body.replaceChildren(frame);
+              };
+              onmessage = async ({data, source}) => {
+                const reply = {jsonrpc: '2.0', id: data.id, result: {}};
+                if (data.method === 'ui/initialize') reply.result.hostCapabilities = {serverTools: {}};
+                else if (data.method === 'ui/notifications/initialized') {
+                  source.postMessage({jsonrpc: '2.0', method: 'ui/notifications/tool-input',
+                    params: {arguments: {decisions}}}, '*');
+                  return;
+                } else if (data.method === 'tools/call') {
+                  const response = await rpc(data);
+                  source.postMessage(response, '*');
+                  window.saved = data.params.arguments;
+                  return;
+                } else if (data.method === 'ui/message') {
+                  if (!window.approved) reply.result.isError = true;
+                  else window.answer = data.params.content[0].text;
+                } else return;
+                source.postMessage(reply, '*');
+              };
+            </script>""")
+            host.evaluate("rows => window.decisions = rows", DECISIONS)
+            original = snapshot()
+            host.evaluate("mount", original)
+            form = host.frame_locator("iframe")
+            first, second = (form.locator(".eu-acc-item").nth(i) for i in range(2))
+            field = first.locator("textarea")
+            first.get_by_role("button").click()
+            other = first.get_by_role("radio", name="55B. Move to Postgres")
+            other.check()
+            draft = "  Try both.\nCompare latency.  "
+            field.fill(draft)
+            host.wait_for_function("text => window.saved?.rows?.[0].text === text", arg=draft)
+            edit = host.evaluate("window.saved")
+
+            def replay_edit():
+                rpc(dict(jsonrpc="2.0", id=2, method="tools/call", params={"name": "form_view", "arguments": edit}))
+
+            host.evaluate("mount", snapshot())  # another thread, identical questions
+            first.get_by_role("button").click()
+            self.assertEqual(field.input_value(), "")
+            host.evaluate("mount", original)
+            field.wait_for()
+            self.assertEqual(field.input_value(), draft)
+            self.assertTrue(first.get_by_role("radio", name="Your own answer").is_checked())
+            field.fill("")
+            self.assertTrue(other.is_checked())
+            second.get_by_role("button").click()
+            second.locator("textarea").fill("Use a passkey.")
+            submit = form.get_by_text("Send", exact=True)
+            submit.click()
+            form.get_by_text("This client did not take").wait_for()
+            replay_edit()  # a late update must not undo the second answer
+            host.evaluate("mount", original)
+            self.assertEqual(second.locator("textarea").input_value(), "Use a passkey.")
+            self.assertTrue(other.is_checked())
+            host.evaluate("window.approved = true")
+            submit.click()
+            host.wait_for_function("window.saved.sent")
+            self.assertIn("1: 55B. Move to Postgres\n2: Sign-in method — Use a passkey.", host.evaluate("answer"))
+            replay_edit()  # or bring back a sent draft
+            host.evaluate("mount", original)
+            form.get_by_text("Sent.", exact=True).wait_for()
+            self.assertTrue(submit.is_disabled())
+            self.assertEqual(form.locator("textarea").count(), 0)
+            host.evaluate("mount", self.page())  # another server process created this page
+            form.get_by_text("Draft unavailable.").wait_for()
+            self.assertTrue(submit.is_enabled())
+            browser.close()
 
     def test_question_and_context_stay_with_the_selected_answer(self):
         with sync_playwright() as playwright:

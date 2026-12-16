@@ -15,6 +15,11 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## decision-form
 
+### 0.2.2
+
+- Restore typed answers, selections and expanded rows when you return to a thread in T3 Code.
+  Drafts stay in memory until the client accepts the message or the plugin session ends.
+
 ### 0.2.1
 
 - The **Your own answer** field now shows five lines by default, up from two.
