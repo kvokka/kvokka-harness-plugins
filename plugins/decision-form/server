@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""MCP server on stdio: one tool that puts decisions to the user as a form in clients that render MCP Apps."""
+"""MCP server on stdio for the decision form and its transient view state."""
 
 import html
 import json
+import secrets
 import sys
+import time
+from collections import OrderedDict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -62,6 +65,49 @@ SHOWN = (
     "changed decisions by row number. A custom answer starts with its topic. Unlisted decisions keep the "
     "recommended answer. If they say no form appeared, put the same decisions to them as text."
 )
+VIEW = {
+    "name": "form_view",
+    "description": "Restore or cache this form's UI state in session memory. Never posts an answer or writes files.",
+    "inputSchema": {
+        "type": "object",
+        "properties": {
+            "id": {"type": "string"},
+            "revision": {"type": "integer"},
+            "rows": {"type": "array", "items": {"type": "object"}},
+            "sent": {"type": "boolean"},
+        },
+        "required": ["id"],
+    },
+    "annotations": {"readOnlyHint": True, "openWorldHint": False},
+    "_meta": {"ui": {"visibility": ["app"]}},
+}
+VIEW_TTL = 24 * 60 * 60
+views = OrderedDict()
+
+
+def expire_views():
+    # Accepted edits move to the end, so cleanup stops at the first live form.
+    now = time.monotonic()
+    while views and next(iter(views.values()))[0] <= now:
+        views.popitem(last=False)
+    return now + VIEW_TTL
+
+
+def form_view(args):
+    expires = expire_views()
+    key = args.get("id")
+    if key not in views:
+        return {"isError": True, "content": [{"type": "text", "text": "This form's session has ended."}]}
+    _, current = views[key]
+    revision = args.get("revision")
+    if revision is None:
+        return {"content": [], "_meta": current}
+    # The host can deliver edits out of order, even after a successful send.
+    if not current.get("sent") and revision > current["revision"]:
+        state = {"sent": True} if args.get("sent") else {"revision": revision, "rows": args["rows"]}
+        views[key] = (expires, state)
+        views.move_to_end(key)
+    return {"content": []}
 
 
 def page():
@@ -70,7 +116,11 @@ def page():
     sheet, data = CONFIG / "style.css", CONFIG / "data"
     attributes = "".join(f' data-{html.escape(name)}="{html.escape(value)}"' for name, _, value in
                          (word.partition("=") for word in (data.read_text().split() if data.exists() else [])))
-    return (before + (sheet.read_text() if sheet.exists() else look) + after).replace(" data-user", attributes)
+    # A client can remount the same HTML snapshot many times. Identical questions in another snapshot are separate.
+    key = secrets.token_urlsafe()
+    views[key] = (expire_views(), {"revision": 0})
+    return (before + (sheet.read_text() if sheet.exists() else look) + after.replace("FORM_ID", key)).replace(
+        " data-user", attributes)
 
 
 def valid(args):
@@ -94,7 +144,9 @@ def answer(method, params):
     if method == "ping":
         return {}
     if method == "tools/list":
-        return {"tools": [TOOL]}
+        return {"tools": [TOOL, VIEW]}
+    if method == "tools/call" and params.get("name") == VIEW["name"]:
+        return form_view(params["arguments"])
     if method == "tools/call" and params.get("name") == TOOL["name"]:
         if valid(params.get("arguments") or {}):
             return {"content": [{"type": "text", "text": SHOWN}]}

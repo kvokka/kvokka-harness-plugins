@@ -1,6 +1,6 @@
 {
   "name": "decision-form",
-  "version": "0.2.1",
+  "version": "0.2.3",
   "description": "Each row shows a recommended answer. Open it to see the question, context and options.",
   "author": {
     "name": "kvokka"

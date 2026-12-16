@@ -72,9 +72,14 @@ const waiting = new Map();
 let calls = 0;
 
 const post = message => host.postMessage({ jsonrpc: '2.0', ...message }, '*');
-const request = (method, params) => new Promise((done, failed) => {
-  waiting.set(++calls, [done, failed]);
-  post({ id: calls, method, params });
+const request = (method, params, timeout) => new Promise((done, failed) => {
+  const id = ++calls;
+  const timer = timeout && setTimeout(() => { waiting.delete(id); failed(); }, timeout);
+  waiting.set(id, data => {
+    clearTimeout(timer);
+    data.error ? failed(data.error) : done(data.result);
+  });
+  post({ id, method, params });
 });
 const el = (tag, props, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -87,7 +92,60 @@ function context(given) {
   if (given?.theme) page.style.colorScheme = given.theme;
 }
 
-function show(decisions) {
+let cacheView = false, revision = 0, rows;
+
+async function view(update) {
+  if (!cacheView) return {};
+  try {
+    const result = await request('tools/call', { name: 'form_view', arguments: { id: 'FORM_ID', ...update } }, 5000);
+    if (result.isError) throw 0;
+    return result._meta ?? {};
+  } catch {
+    cacheView = false;
+    if (!send.disabled || !update) status.textContent = 'Draft unavailable. Keep this form open until you send.';
+    return {};
+  }
+}
+
+// Start saving on input. The host can destroy the frame without delivering blur or teardown.
+let saving = false, pending = false;
+async function save() {
+  if (!cacheView || send.disabled) return;
+  if (saving) {
+    pending = true;
+    return;
+  }
+  saving = true;
+  do {
+    pending = false;
+    await view({ revision: ++revision, rows });
+  } while (pending && cacheView && !send.disabled);
+  saving = false;
+}
+function flushPending() {
+  if (pending && cacheView && !send.disabled) {
+    pending = false;
+    void view({ revision: ++revision, rows });
+  }
+}
+window.addEventListener('blur', flushPending);
+
+function lock() {
+  send.disabled = true;
+  for (const field of form.querySelectorAll('input, textarea')) field.disabled = true;
+  status.textContent = 'Sent.';
+}
+
+async function show(decisions) {
+  if (rows) return;
+  rows = [];
+  const saved = await view();
+  if (saved.sent) {
+    list.hidden = true;
+    lock();
+    return;
+  }
+  revision = saved.revision ?? 0;
   list.replaceChildren(...decisions.map((decision, i) => {
     const recommended = decision.options[0].title.replace(/^\s*\d+[A-ZА-ЯЁ][.):]\s+(?=\S)/u, '');
     const title = el('span', { textContent: recommended });
@@ -110,21 +168,39 @@ function show(decisions) {
     panel.setAttribute('role', 'group');
     panel.setAttribute('aria-labelledby', question.id);
     panel.setAttribute('aria-describedby', context.id);
-    let previous = panel.querySelector(':checked');
-    trigger.setAttribute('aria-expanded', 'false');
-    trigger.onclick = () => trigger.setAttribute('aria-expanded', !(panel.hidden = !panel.hidden));
+    const options = [...panel.querySelectorAll('input')];
+    const row = saved.rows?.[i] ?? { open: false, option: 0, custom: false, text: '' };
+    rows.push(row);
+    own.value = row.text;
     own.oninvalid = () => { if (panel.hidden) trigger.click(); };
-    panel.oninput = ({ target }) => {
-      if (target === own) {
-        const answer = own.value.trim();
-        custom.value = answer ? `${decision.topic} — ${answer}` : '';
-        (answer ? custom : previous).checked = true;
-      } else if (target === custom) own.focus();
-      else previous = target;
+    const refresh = () => {
+      panel.hidden = !row.open;
+      trigger.setAttribute('aria-expanded', row.open);
+      const pick = row.custom ? custom : options[row.option];
+      pick.checked = true;
+      const answer = row.text.trim();
+      custom.value = answer ? `${decision.topic} — ${answer}` : '';
       own.setCustomValidity(custom.checked && !custom.value ? 'Enter your answer or choose an option.' : '');
-      const pick = panel.querySelector(':checked');
       title.textContent = custom.checked ? decision.topic : pick.defaultChecked ? recommended : pick.value;
       changed.textContent = custom.checked ? 'Your own answer' : pick.defaultChecked ? '' : 'changed';
+    };
+    refresh();
+    trigger.onclick = () => {
+      row.open = !row.open;
+      refresh();
+      save();
+    };
+    panel.oninput = ({ target }) => {
+      if (target === own) {
+        row.text = own.value;
+        row.custom = !!row.text.trim();
+      } else {
+        row.custom = target === custom;
+        if (row.custom) own.focus();
+        else row.option = options.indexOf(target);
+      }
+      refresh();
+      save();
     };
     return el('div', { className: 'eu-acc-item' }, el('h3', { className: 'eu-acc-header' }, trigger), panel);
   }));
@@ -133,6 +209,7 @@ function show(decisions) {
 
 form.onsubmit = async event => {
   event.preventDefault();
+  flushPending();
   const picks = [...form.querySelectorAll('input:checked')];
   const lines = picks.flatMap((pick, i) => pick.defaultChecked ? [] : [`${i + 1}: ${pick.value}`]);
   const text = lines.length
@@ -141,8 +218,8 @@ form.onsubmit = async event => {
   send.disabled = true;
   try {
     if ((await request('ui/message', { role: 'user', content: [{ type: 'text', text }] }))?.isError) throw 0;
-    for (const field of form.querySelectorAll('input, textarea')) field.disabled = true;
-    status.textContent = 'Sent.';
+    lock();
+    void view({ revision: ++revision, sent: true });
   } catch {
     send.disabled = false;
     status.textContent = 'This client did not take the answer. Send it as a message:\n' + text;
@@ -151,13 +228,15 @@ form.onsubmit = async event => {
 
 addEventListener('message', ({ source, data }) => {
   if (source !== host || data?.jsonrpc !== '2.0') return;
-  if (data.method === 'ui/notifications/tool-input') show(data.params.arguments.decisions);
+  if (data.method === 'ui/notifications/tool-input') void show(data.params.arguments.decisions);
   else if (data.method === 'ui/notifications/host-context-changed') context(data.params);
-  else if (data.method && data.id !== undefined) post({ id: data.id, result: {} }); // ping, ui/resource-teardown
+  else if (data.method && data.id !== undefined) {
+    if (data.method === 'ui/resource-teardown') flushPending();
+    post({ id: data.id, result: {} });
+  }
   else if (waiting.has(data.id)) {
-    const [done, failed] = waiting.get(data.id);
+    waiting.get(data.id)(data);
     waiting.delete(data.id);
-    data.error ? failed(data.error) : done(data.result);
   }
 });
 new ResizeObserver(() => post({
@@ -166,6 +245,7 @@ new ResizeObserver(() => post({
 })).observe(page);
 request('ui/initialize', { protocolVersion: '2026-01-26', appInfo: { name: 'decision-form', version: '1' }, appCapabilities: {} })
   .then(result => {
+    cacheView = !!result?.hostCapabilities?.serverTools;
     context(result?.hostContext);
     post({ method: 'ui/notifications/initialized' });
   });
