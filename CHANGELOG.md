@@ -31,6 +31,11 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## read-guard
 
+### 0.2.0
+
+- A plugin can register its own documents for a session and require them before edits in a project.
+- Edit targets accept globs. A checkout and plugin that supply the same relative path and text need only one read.
+
 ### 0.1.0
 
 - Refuse direct edits of the paths a rule covers until the agent has read the file the rule names. A project gives
