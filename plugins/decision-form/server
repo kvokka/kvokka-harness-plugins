@@ -14,8 +14,8 @@ TOOL = {
     "name": "decide",
     "description": (
         "Put questions to the user as one form instead of a list in your reply. Each question is a decision that "
-        "shows your recommended answer as its title and opens to the reasons and the other answers; the user "
-        "changes only what they disagree with. It is for two or more questions that each have an answer you "
+        "shows your recommended answer as its title and opens to the question, its context and the options. "
+        "The user changes only what they disagree with. It is for two or more questions that each have an answer you "
         "recommend, in a graphical client that renders MCP Apps; in a terminal ask in text. Do not repeat the "
         "questions in your reply."
     ),
@@ -28,31 +28,39 @@ TOOL = {
             "description": "The decisions, in the order to settle them.",
             "items": {
                 "type": "object",
-                "required": ["options"],
-                "properties": {"options": {
-                    "type": "array",
-                    "minItems": 1,
-                    "description": "The answers: your recommendation first, the others from most to least fitting.",
-                    "items": {
-                        "type": "object",
-                        "required": ["title"],
-                        "properties": {
-                            "title": {"type": "string",
-                                      "description": "The answer as one short statement: `Keep sessions in Redis`."},
-                            "detail": {"type": "string",
-                                       "description": "Why, and what it costs. Plain text."},
+                "required": ["topic", "question", "context", "options"],
+                "properties": {
+                    "topic": {"type": "string", "pattern": r"\S",
+                              "description": "A short neutral heading for a custom answer, e.g. Session storage."},
+                    "question": {"type": "string", "pattern": r"\S",
+                                 "description": "Ask the actual question, e.g. Where should we store sessions?"},
+                    "context": {"type": "string", "pattern": r"\S",
+                                "description": "Explain the situation and constraints shared by the options. Plain text."},
+                    "options": {
+                        "type": "array",
+                        "minItems": 1,
+                        "description": "Give your recommendation first, then the others from most to least fitting.",
+                        "items": {
+                            "type": "object",
+                            "required": ["title"],
+                            "properties": {
+                                "title": {"type": "string", "pattern": r"\S",
+                                          "description": "A short answer that stands alone, e.g. Keep sessions in Redis."},
+                                "detail": {"type": "string",
+                                           "description": "Explain the reasons and costs of this option. Plain text."},
+                            },
                         },
                     },
-                }},
+                },
             },
         }},
     },
     "_meta": {"ui": {"resourceUri": URI}},
 }
 SHOWN = (
-    "The form is in front of the user. End your turn: their answer comes as their next message. It lists only the "
-    "decisions they changed, as `<number>: <answer>`; every other decision stands as its first option. If they "
-    "say no form appeared, put the same decisions to them as text."
+    "The form is in front of the user. End your turn and read their next message as their answers. It lists "
+    "changed decisions by row number. A custom answer starts with its topic. Unlisted decisions keep the "
+    "recommended answer. If they say no form appeared, put the same decisions to them as text."
 )
 
 
@@ -66,10 +74,14 @@ def page():
 
 
 def valid(args):
+    def filled(value):
+        return isinstance(value, str) and value.strip()
+
     decisions = args.get("decisions")
     return isinstance(decisions, list) and decisions and all(
-        isinstance(d, dict) and isinstance(d.get("options"), list) and d["options"] and all(
-            isinstance(o, dict) and isinstance(o.get("title"), str) and isinstance(o.get("detail", ""), str)
+        isinstance(d, dict) and all(filled(d.get(key)) for key in ("topic", "question", "context"))
+        and isinstance(d.get("options"), list) and d["options"] and all(
+            isinstance(o, dict) and filled(o.get("title")) and isinstance(o.get("detail", ""), str)
             for o in d["options"])
         for d in decisions)
 

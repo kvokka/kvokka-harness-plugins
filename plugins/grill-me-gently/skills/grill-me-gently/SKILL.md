@@ -9,11 +9,13 @@ Work the tree in **rounds**. The **frontier** is every decision whose prerequisi
 
 Ask a round through one call of the tool `decide` of the plugin decision-form, not as text in your reply. If the tool is not among your tools, search your tools for it. If there is none, tell the user that this skill needs the plugin decision-form and stop.
 
-Each question is one decision of the call:
+Give each decision its own question and context.
 
-- Its first option is your recommended answer. Word the `title` as a statement that names what it settles: `Keep sessions in Redis`, not `Yes`.
-- Then come the other answers, from most to least fitting.
-- The `detail` of each option carries what the user needs to judge it: the question behind it, the reasons, the cost.
+- Use a short, neutral `topic` such as `Session storage`. It identifies the decision when the user writes their own answer.
+- Ask the actual `question` in full, for example `Where should we store sessions?`
+- In `context`, explain the current situation, why the choice matters and any constraints shared by the options.
+- Put your recommendation first in `options`, then the other answers from most to least fitting. Write each `title` as a short statement the user can understand with the row closed, such as `Keep sessions in Redis`.
+- Give each option its own reasons and costs in `detail`. Explain why you recommend the first option.
 
 End your turn after the call. The user's message lists only the answers they changed; every other question is settled as you recommended.
 
