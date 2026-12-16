@@ -14,6 +14,7 @@ html, body, .eva-root, .eu-shell { min-height: 0 !important; }
 .df-option input { margin: 3px 0 0; accent-color: var(--eu-accent); }
 .df-option b { color: var(--eu-ink); }
 .df-option span { grid-column: 2; white-space: pre-wrap; }
+.df-own-title { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .df-foot { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
 .df-status { color: var(--eu-muted); white-space: pre-wrap; }
 /*look*/
@@ -60,7 +61,7 @@ html, body, .eva-root, .eu-shell { min-height: 0 !important; }
 const host = window.parent, page = document.documentElement, form = document.querySelector('form');
 const list = form.querySelector('.eu-accordion'), send = form.querySelector('.eu-btn'), status = form.querySelector('.df-status');
 const waiting = new Map();
-let decisions = [], calls = 0;
+let calls = 0;
 
 const post = message => host.postMessage({ jsonrpc: '2.0', ...message }, '*');
 const request = (method, params) => new Promise((done, failed) => {
@@ -78,27 +79,39 @@ function context(given) {
   if (given?.theme) page.style.colorScheme = given.theme;
 }
 
-function show(given) {
-  decisions = given;
+function show(decisions) {
   list.replaceChildren(...decisions.map((decision, i) => {
-    const title = el('span', { textContent: decision.options[0].title });
+    const recommended = decision.options[0].title.replace(/^\s*\d+[A-ZА-ЯЁ][.):]\s+(?=\S)/u, '');
+    const title = el('span', { textContent: recommended });
     const changed = el('span', { className: 'eu-acc-jp' });
     const trigger = el('button', { type: 'button', className: 'eu-acc-trigger' },
       el('span', { className: 'eu-acc-num', textContent: i + 1 }), title, changed,
       el('span', { className: 'eu-acc-chevron', textContent: '›' }));
-    const own = el('textarea', { className: 'eu-textarea', name: 'own' + i, rows: 2, placeholder: 'Your own answer, or a note' });
+    const radio = (value, defaultChecked = false) => el('input', { type: 'radio', name: 'pick' + i, value, defaultChecked });
+    const custom = radio('');
+    const own = el('textarea', { className: 'eu-textarea', rows: 2, ariaLabel: 'Your own answer' });
     const panel = el('div', { className: 'eu-acc-panel', hidden: true },
       ...decision.options.map((option, j) => el('label', { className: 'df-option' },
-        el('input', { type: 'radio', name: 'pick' + i, value: j, checked: !j }),
+        radio(option.title, j === 0),
         el('b', { textContent: option.title + (j ? '' : ' (recommended)') }),
         el('span', { textContent: option.detail ?? '' }))),
+      el('label', { className: 'df-option' }, custom, el('b', { textContent: 'Your own answer' })),
       own);
+    let previous = panel.querySelector(':checked');
     trigger.setAttribute('aria-expanded', 'false');
     trigger.onclick = () => trigger.setAttribute('aria-expanded', !(panel.hidden = !panel.hidden));
-    panel.oninput = () => {
-      const pick = +new FormData(form).get('pick' + i);
-      title.textContent = decision.options[pick].title;
-      changed.textContent = pick || own.value.trim() ? 'changed' : '';
+    own.oninvalid = () => { if (panel.hidden) trigger.click(); };
+    panel.oninput = ({ target }) => {
+      if (target === own) {
+        custom.value = own.value.trim();
+        (custom.value ? custom : previous).checked = true;
+      } else if (target === custom) own.focus();
+      else previous = target;
+      own.setCustomValidity(custom.checked && !custom.value ? 'Enter your answer or choose an option.' : '');
+      const pick = panel.querySelector(':checked');
+      title.classList.toggle('df-own-title', custom.checked);
+      title.textContent = pick.defaultChecked ? recommended : pick.value || 'Your own answer';
+      changed.textContent = pick.defaultChecked ? '' : 'changed';
     };
     return el('div', { className: 'eu-acc-item' }, el('h3', { className: 'eu-acc-header' }, trigger), panel);
   }));
@@ -107,14 +120,11 @@ function show(given) {
 
 form.onsubmit = async event => {
   event.preventDefault();
-  const fields = new FormData(form);
-  const lines = decisions.flatMap((decision, i) => {
-    const pick = +fields.get('pick' + i), own = fields.get('own' + i).trim();
-    return pick || own ? [`${i + 1}: ${[pick ? decision.options[pick].title : '', own].filter(Boolean).join(' — ')}`] : [];
-  });
+  const picks = [...form.querySelectorAll('input:checked')];
+  const lines = picks.flatMap((pick, i) => pick.defaultChecked ? [] : [`${i + 1}: ${pick.value}`]);
   const text = lines.length
     ? ['My answers. Every decision I do not list stands as you recommended.', ...lines].join('\n')
-    : `All ${decisions.length} decisions stand as you recommended.`;
+    : `All ${picks.length} decisions stand as you recommended.`;
   send.disabled = true;
   try {
     if ((await request('ui/message', { role: 'user', content: [{ type: 'text', text }] }))?.isError) throw 0;

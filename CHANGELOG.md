@@ -15,6 +15,11 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## decision-form
 
+### 0.1.1
+
+- Hide prefixes like `55A.` in row headings while the recommended answer is selected.
+- Typing selects **Your own answer**. The heading and the message both use the selected answer only.
+
 ### 0.1.0
 
 - The tool `decide` puts an agent's decisions to the user as a form in clients that render MCP Apps: each row shows

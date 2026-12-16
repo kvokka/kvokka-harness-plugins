@@ -1,4 +1,8 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-config --script
+# /// script
+# requires-python = ">=3.11,<3.15"
+# dependencies = ["playwright==1.64.0"]
+# ///
 """Talk MCP to the server the way each harness starts it."""
 
 import json
@@ -7,6 +11,8 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+from playwright.sync_api import sync_playwright
 
 PLUGIN = Path(__file__).resolve().parents[1] / "plugins/decision-form"
 SERVER = json.loads((PLUGIN / ".mcp.json").read_text())["mcpServers"]["form"]
@@ -68,6 +74,62 @@ class DecisionForm(unittest.TestCase):
         self.assertIn(".eu-acc-trigger {", page)
         self.assertIn('<form class="eu-shell">', page)
         self.assertNotIn("/*look*/", page)
+
+    def test_only_the_checked_answer_appears_in_the_heading_and_message(self):
+        decisions = [{"options": [{"title": "55A. Keep Redis"}, {"title": "55B. Move to Postgres"}]},
+                     {"options": [{"title": "56B. Sign in with passwords"}, {"title": "56A. Use email links"}]},
+                     {"options": [{"title": "7 days"}]}]
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            host = browser.new_page()
+            host.set_content("""<iframe></iframe><script>
+              onmessage = ({data, source}) => {
+                if (data.method === 'ui/message') window.answer = data.params.content[0].text;
+                if (data.id) source.postMessage({jsonrpc: '2.0', id: data.id, result: {}}, '*');
+              };
+            </script>""")
+            frame = host.frames[1]
+            frame.set_content(self.page())
+            host.evaluate("""decisions => frames[0].postMessage({jsonrpc: '2.0',
+              method: 'ui/notifications/tool-input', params: {arguments: {decisions}}}, '*')""", decisions)
+            rows = frame.locator(".eu-acc-item")
+            rows.nth(2).wait_for()
+            first, second = rows.first, rows.nth(1)
+            titles = frame.locator(".eu-acc-trigger span:nth-child(2)")
+            self.assertEqual(titles.all_text_contents(), ["Keep Redis", "Sign in with passwords", "7 days"])
+            first.get_by_role("button").click()
+            recommended, other, custom = first.get_by_role("radio").all()
+            field = first.locator("textarea")
+            field.fill("My answer")
+            self.assertTrue(custom.is_checked() and not recommended.is_checked())
+            self.assertEqual(titles.first.text_content(), "My answer")
+            field.fill("  ")
+            self.assertTrue(recommended.is_checked())
+            self.assertEqual(titles.first.text_content(), "Keep Redis")
+            self.assertEqual(first.locator(".eu-acc-jp").text_content(), "")
+            other.check()
+            field.fill("Draft")
+            field.fill("")
+            self.assertTrue(other.is_checked())
+            field.fill("Discarded draft")
+            other.check()
+            self.assertEqual(titles.first.text_content(), "55B. Move to Postgres")
+            second.get_by_role("button").click()
+            second.get_by_role("radio", name="56A. Use email links").check()
+            second.get_by_role("radio", name="Your own answer").check()
+            second.get_by_role("button").click()
+            frame.get_by_text("Send", exact=True).click()
+            self.assertTrue(second.locator("textarea").is_visible())
+            answer = "Use a passkey.\nKeep email links for recovery.\nRemove passwords."
+            second.locator("textarea").fill(f" {answer} ")
+            second.get_by_role("button").click()
+            self.assertEqual(titles.nth(1).text_content(), answer)
+            frame.get_by_text("Send", exact=True).click()
+            frame.get_by_text("Sent.").wait_for()
+            self.assertEqual(host.evaluate("window.answer"),
+                             "My answers. Every decision I do not list stands as you recommended.\n"
+                             f"1: 55B. Move to Postgres\n2: {answer}")
+            browser.close()
 
     def test_the_user_styles_the_form(self):
         config = self.tmp / ".config/decision-form"

@@ -39,11 +39,15 @@ The tool names the page `ui://decision-form/form.html` in `_meta.ui.resourceUri`
 [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) reads the page from the server and shows it
 in a sandboxed frame with the tool's arguments.
 
-Each decision is a row with the chosen answer as its title, at first the recommended one. A row opens to the
-answers and a field for the user's own answer or note. A row the user changed shows `changed`.
+Each row shows the recommended answer without a leading label like `55A.`. Open the row to see the full labels.
+Choosing another option puts its full title in the heading and marks the row `changed`.
+
+Typing selects **Your own answer** and shows the text in the heading. Clearing the field restores the last
+option you picked. If you pick an option while the field still contains text, the text stays as a draft.
+Select **Your own answer** to use it again.
 
 **Send** posts one message to the conversation in the user's name through the client (`ui/message`). The message
-lists the changed decisions by number: the title of the answer the user picked, then the text they wrote.
+lists each changed row by number with either the selected option's title or the user's own answer in full.
 
 ```text
 My answers. Every decision I do not list stands as you recommended.

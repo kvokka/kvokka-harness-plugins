@@ -67,7 +67,8 @@ decisions (`df-foot`) and of hidden panels; everything else is the stylesheet's.
         </h3>
         <div class="eu-acc-panel">
           <label class="df-option"><input type="radio"> <b>Sign in with passwords</b> <span>The reasons.</span></label>
-          <textarea class="eu-textarea"></textarea>
+          <label class="df-option"><input type="radio"> <b>Your own answer</b></label>
+          <textarea class="eu-textarea" aria-label="Your own answer"></textarea>
         </div>
       </div>
     </div>
