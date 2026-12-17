@@ -11,6 +11,8 @@ session restarts.
 With neither file the form takes the colours, the font and the corner radius of the client's theme.
 
 In every style the form is as wide as the conversation gives it and as tall as its content.
+Row titles use 140% of the trigger's font size. Questions, context, options and the answer field use 140% of
+the panel's font size.
 
 When the server cannot read a file that exists, no form appears: the client gets Python's error in place of the
 page.
@@ -61,7 +63,7 @@ decisions (`df-foot`) and of hidden panels; everything else is the stylesheet's.
       <div class="eu-acc-item">
         <h3 class="eu-acc-header">
           <button class="eu-acc-trigger" aria-expanded="true">
-            <span class="eu-acc-num">2</span> <span>Sign in with passwords</span>
+            <span class="eu-acc-num">2</span> <span class="df-title">Sign in with passwords</span>
             <span class="eu-acc-jp">changed</span> <span class="eu-acc-chevron">›</span>
           </button>
         </h3>
