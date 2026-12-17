@@ -99,6 +99,27 @@ class DecisionForm(unittest.TestCase):
         self.assertIn('<form class="eu-shell">', page)
         self.assertNotIn("/*look*/", page)
 
+    def test_text_scales_with_the_theme_on_a_narrow_screen(self):
+        config = self.tmp / ".config/decision-form"
+        config.mkdir(parents=True)
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            theme = ".eu-acc-trigger {font-size:16px} .eu-acc-panel {font-size:12.5px} .eu-textarea {font-size:13px}"
+            for sheet, heading, body in [(None, 14, 14), (theme, 16, 12.5)]:
+                if sheet:
+                    (config / "style.css").write_text(sheet)
+                page = browser.new_page(viewport={"width": 320, "height": 640})
+                page.set_content(self.page())
+                page.evaluate("""decisions => postMessage({jsonrpc: '2.0',
+                  method: 'ui/notifications/tool-input', params: {arguments: {decisions}}}, '*')""", DECISIONS[:1])
+                page.locator(".eu-acc-trigger").click()
+                for selector in [".df-title", ".df-question", ".df-context", ".df-option b", ".df-option span", "textarea"]:
+                    size = page.locator(selector).first.evaluate("el => parseFloat(getComputedStyle(el).fontSize)")
+                    self.assertAlmostEqual(size, 1.4 * (heading if selector == ".df-title" else body), msg=selector)
+                self.assertEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
+                page.close()
+            browser.close()
+
     def test_view_expiry(self):
         with patch("sys.stdin", []), patch.dict(os.environ, HOME=str(self.tmp)):
             server = runpy.run_path(str(PLUGIN / "server"))

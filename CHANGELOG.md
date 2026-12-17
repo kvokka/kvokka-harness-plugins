@@ -15,6 +15,10 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## decision-form
 
+### 0.2.4
+
+- Enlarge row titles, questions, context, options and the answer field to 140% of the theme's font sizes.
+
 ### 0.2.3
 
 - Expire drafts and sent markers after 24 hours without changes. The next cache access removes expired entries.

@@ -13,14 +13,16 @@ html, body, .eva-root, .eu-shell { min-height: 0 !important; }
 .df-question { margin: 0; font: inherit; font-weight: bold; color: var(--eu-ink); }
 .df-context { margin: 4px 0 6px; padding-bottom: 12px; border-bottom: 1px solid var(--eu-border-soft); }
 .df-question, .df-context { white-space: pre-wrap; }
+/* Scale the text relative to the theme's heading and panel fonts. */
+.df-title, .df-question, .df-context, .df-option, .eu-acc-panel .eu-textarea { font-size: 1.4em; }
 .eu-acc-trigger, .eu-acc-panel { overflow-wrap: anywhere; }
 @media (max-width: 480px) {
-  .eu-acc-trigger > span:nth-child(2) { grid-column: 2 / 4; }
+  .df-title { grid-column: 2 / 4; }
   .eu-acc-jp:empty { display: none; }
   .eu-acc-trigger .eu-acc-jp { grid-area: 2 / 2 / 3 / 4; justify-self: start; transform-origin: left; }
 }
 .df-option { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 6px 0; cursor: pointer; }
-.df-option input { margin: 3px 0 0; accent-color: var(--eu-accent); }
+.df-option input { font: inherit; width: 1em; height: 1em; margin: calc((1lh - 1em) / 2) 0 0; accent-color: var(--eu-accent); }
 .df-option b { color: var(--eu-ink); }
 .df-option span { grid-column: 2; white-space: pre-wrap; }
 .df-foot { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
@@ -148,7 +150,7 @@ async function show(decisions) {
   revision = saved.revision ?? 0;
   list.replaceChildren(...decisions.map((decision, i) => {
     const recommended = decision.options[0].title.replace(/^\s*\d+[A-ZА-ЯЁ][.):]\s+(?=\S)/u, '');
-    const title = el('span', { textContent: recommended });
+    const title = el('span', { className: 'df-title', textContent: recommended });
     const changed = el('span', { className: 'eu-acc-jp' });
     const trigger = el('button', { type: 'button', className: 'eu-acc-trigger' },
       el('span', { className: 'eu-acc-num', textContent: i + 1 }), title, changed,
