@@ -15,6 +15,11 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## user-report
 
+### 0.7.0
+
+- Read `.user-report/fork.md` and `.user-report/display.md` from the current Git worktree
+  before looking up each prompt in the provider profile.
+
 ### 0.6.0
 
 - Ask the fork to calculate metrics in code and check coverage and group totals before delivery.
