@@ -65,6 +65,11 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## read-guard
 
+### Removed
+
+- Remove the standalone plugin from both marketplaces. [Engineering Principles](https://github.com/kvokka/engineering-principles)
+  checks required reading with its own hooks. Define project rules in `engineering/reading.toml`.
+
 ### 0.2.0
 
 - A plugin can register its own documents for a session and require them before edits in a project.
