@@ -41,11 +41,6 @@
       "description": "Reserve direct edits to public documentation for the writer subagent in projects that opt in."
     },
     {
-      "name": "read-guard",
-      "source": "./plugins/read-guard",
-      "description": "Require an agent to read the files its rules name before direct edits of the paths they cover."
-    },
-    {
       "name": "decision-form",
       "source": "./plugins/decision-form",
       "description": "An agent puts its decisions to the user as a form: each shows the recommended answer and opens to the others."
