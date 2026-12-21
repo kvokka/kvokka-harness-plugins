@@ -183,6 +183,62 @@ class Report(unittest.TestCase):
         time.sleep(1.2)
         self.calls(2)
 
+    def test_repository_prompts(self):
+        self.add("report", "child", "user-report-turn")
+        self.db.execute("""UPDATE orchestration_v2_projection_runs SET payload_json=json_set(
+            payload_json,'$.userMessageId','user-report-turn:show:text:0') WHERE run_id='source'""")
+        self.db.commit()
+        (self.root / "user-report-turn.md").write_text("Report body")
+        self.env["USER_REPORT_MASCOT_PERCENT"] = "100"
+        profile = self.root / "profile"
+        profile.mkdir()
+        self.env["USER_REPORT_DIR"] = str(profile)
+        (profile / "fork.md").write_text("Profile fork {{mascotCommand}}")
+        (profile / "display.md").write_text("Profile display")
+        repo = self.root / "project"
+        worktree = self.root / "linked checkout"
+        subprocess.run(["git", "init", "-q", repo], check=True)
+        subprocess.run(["git", "-C", repo, "worktree", "add", "-q", "--orphan", "-b", "other", worktree], check=True)
+        nested = worktree / "src"
+        nested.mkdir()
+        local = worktree / ".user-report"
+        local.mkdir()
+        (local / "fork.md").write_text("Local fork")
+
+        def context(cwd, turn="child"):
+            output = self.feed(dict(hook_event_name="UserPromptSubmit"), cwd=str(cwd), turn_id=turn)
+            return json.loads(output)["hookSpecificOutput"]["additionalContext"]
+
+        self.assertTrue(context(nested).startswith("Local fork\nReturn exactly SKIP"))
+        self.feed(dict(hook_event_name="PreToolUse", tool_name="mcp__t3_code__html_preview"),
+                  cwd=str(nested), turn_id="child", tool_input=dict(html="<p>Title</p>"))
+        self.assertIn("Profile display", context(nested, "turn"))
+        (local / "display.md").write_text("Local {{delivery}} end")
+        self.assertRegex(context(nested, "turn"), r"(?s)^Local .*Report body.* end$")
+        self.assertIn("Profile fork", context(repo))
+        (local / "fork.md").unlink()
+        self.assertIn("Profile fork", context(nested))
+        (profile / "fork.md").unlink()
+        self.assertIn("group sums", context(nested))
+
+    def test_ignore_non_repository_and_symlink_prompts(self):
+        self.add("report", "child", "user-report-turn")
+        (self.root / "fork.md").write_text("Profile fork")
+        outside = self.root / ".user-report"
+        outside.mkdir()
+        (outside / "fork.md").write_text("Private")
+        repo = self.root / "repo"
+        subprocess.run(["git", "init", "-q", repo], check=True)
+        local = repo / ".user-report"
+        local.symlink_to(outside)
+        prompt = dict(hook_event_name="UserPromptSubmit")
+        for cwd in (self.root, repo):
+            self.assertIn("Profile fork", self.feed(prompt, turn_id="child", cwd=str(cwd)))
+        local.unlink()
+        local.mkdir()
+        (local / "fork.md").symlink_to(outside / "fork.md")
+        self.assertIn("Profile fork", self.feed(prompt, turn_id="child", cwd=str(repo)))
+
     def test_identical_text_needs_no_display_turn(self):
         self.finish("source", "Import 3 → 0.  \nExport 2 → 1.")
         self.feed(self.stop)

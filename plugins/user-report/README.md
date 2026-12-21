@@ -39,7 +39,23 @@ Set `T3CODE_HOME` in the provider environment if the server uses a directory oth
 
 ## Edit the prompts
 
-The bundled prompts work without setup. To customize them, run this optional block in the same shell.
+To customize reports for one repository, put either or both files in `.user-report/`
+at the root of the current Git worktree. The hook finds that root even from a subdirectory.
+For example, add only `.user-report/fork.md` to change how reports are prepared and keep
+the provider's display instructions.
+
+The hook reads each prompt independently on every invocation. The first matching file
+supplies the entire template.
+
+1. The current worktree's `.user-report/` directory. The hook ignores symlinks for this
+   directory and its prompt files. Outside Git it skips this step.
+2. The provider profile, or the absolute directory set by `USER_REPORT_DIR` in the provider environment.
+3. The bundled prompt.
+
+Review changes to these files before working in an unfamiliar checkout. They supply
+instructions to the fork and the main model.
+
+To customize the provider profile, run this optional block in the same shell as the install commands.
 
 ```sh
 profile="$CODEX_HOME/plugins/data/user-report-kvokka-harness-plugins"
@@ -51,10 +67,8 @@ for file in fork.md display.md; do
 done
 ```
 
-Edit the copies in the profile directory above. Each hook reads its file again on the next
-invocation. You can change the wording without reinstalling, trusting hooks again or starting
-a new thread. Delete an override to use the bundled default. Set `USER_REPORT_DIR` to an absolute
-directory in the provider environment to keep both prompts elsewhere.
+You can edit project or profile prompts without reinstalling, trusting hooks again or
+starting a new thread. Delete an override to use the next template in the list.
 
 | File | What it controls |
 |---|---|

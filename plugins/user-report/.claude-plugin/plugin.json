@@ -1,6 +1,6 @@
 {
   "name": "user-report",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Prepare a report in a T3 Code fork and show it in the main chat.",
   "author": {
     "name": "kvokka"
