@@ -13,6 +13,25 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 - The hook `agent-mail-reservations` (agent-mail 0.2.0); its output shows on a passing commit too.
 
+## user-report
+
+### 0.3.0
+
+- Edit the fork and display prompts in the provider profile. The fork can skip delivery, return
+  finished Markdown or request an authorized before-after capture and inspect both PNGs.
+- Add the [joint installation instructions](plugins/user-report/README.md#install-both-plugins).
+
+### 0.2.0
+
+- Show a prepared report automatically in the main chat with one additional display turn. Full-access
+  threads get HTML. Other threads get a matching preview PNG when available. Use
+  `USER_REPORT_DELIVERY=panel` for link-only delivery.
+
+### 0.1.0
+
+- Link a completed Codex answer to a report in its own T3 Code side chat. The fork previews and renders
+  comparisons, illustrations and PR summaries. Pip waves once when motion is enabled.
+
 ## decision-form
 
 ### 0.2.4
