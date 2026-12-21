@@ -8,7 +8,7 @@ marketplace and enable the ones a session needs. They also run under
 | Plugin | What |
 |---|---|
 | [before-after](plugins/before-after/README.md) | capture a terminal command or a browser scenario on two commits as local PNGs |
-| [user-report](plugins/user-report/README.md) | a T3 Code fork chooses when to report and can request captures from [before-after](plugins/user-report/README.md#install-both-plugins) |
+| [user-report](plugins/user-report/README.md) | a T3 Code fork chooses when to report and runs comparisons with [before-after](plugins/user-report/README.md#install-both-plugins) |
 | [dcg](plugins/dcg/README.md) | every shell command goes through `dcg` (destructive_command_guard) before it runs |
 | [context-budget](plugins/context-budget/README.md) | past a soft context limit the agent wraps up; past a hard one the session stops, its state in a file |
 | [shell-tools](plugins/shell-tools/README.md) | agents search with `rg` and `ast-grep` and read JSON with `toon` |

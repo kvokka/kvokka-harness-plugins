@@ -6,101 +6,100 @@ answer or a pair of screenshots. The original answer stays visible.
 
 ## Install both plugins
 
-[before-after](../before-after/README.md) captures a terminal command or browser scenario at two
-Git commits. Agents can use it independently to inspect results. **user-report** uses it for
-user-facing comparisons. Codex installs each plugin separately.
+**T3 Code and Codex are required.** Install both plugins in the Codex home used by the
+[T3 provider](../../README.md#using-with-t3-code). This example uses `codex-coder`.
+[before-after](../before-after/README.md) provides the capture skill. Agents can also use
+it directly. **user-report** prepares and delivers the report.
 
-Put `t3`, Node.js with built-in SQLite and WebSocket support (for example Node 24), Git and `uv`
-on the provider's PATH. Install the [Chromium system libraries](https://playwright.dev/python/docs/browsers#install-system-dependencies).
-Run these commands on the T3 host using the provider's Codex home. Skip the marketplace command
-if the marketplace is already registered. Both plugins must be listed in that marketplace.
-To try a local build in a fresh profile, run the block from the repository root and replace
-the marketplace command with `codex plugin marketplace add "$PWD"`.
+1. On the T3 host, put `codex`, `t3`, Node.js with built-in SQLite and WebSocket support
+   (for example Node 24), Git and `uv` on the provider's PATH. Install the
+   [Chromium system libraries](https://playwright.dev/python/docs/browsers#install-system-dependencies).
+2. In a shell on that host, run the following commands. Skip the marketplace line if the
+   marketplace is already registered. For a local build, run from the repository root
+   and use `codex plugin marketplace add "$PWD"` for that line.
 
 ```sh
-(
-  set -eu
-  export CODEX_HOME="$HOME/.t3/codex-coder"
-  codex plugin marketplace add kvokka/kvokka-harness-plugins
-  for plugin in before-after user-report; do
-    codex plugin add "$plugin@kvokka-harness-plugins"
-  done
-
-  cache="$CODEX_HOME/plugins/cache/kvokka-harness-plugins"
-  "$cache"/before-after/*/skills/before-after/scripts/before-after install
-  profile="$CODEX_HOME/plugins/data/user-report-kvokka-harness-plugins"
-  mkdir -p -m 700 "$profile"
-  for file in fork.md display.md; do
-    if [ ! -f "$profile/$file" ]; then
-      cp "$cache"/user-report/*/"$file" "$profile/$file"
-    fi
-  done
-)
+export CODEX_HOME="$HOME/.t3/codex-coder"
+codex plugin marketplace add kvokka/kvokka-harness-plugins
+codex plugin add before-after@kvokka-harness-plugins
+codex plugin add user-report@kvokka-harness-plugins
+cache="$CODEX_HOME/plugins/cache/kvokka-harness-plugins"
+"$cache"/before-after/*/skills/before-after/scripts/before-after install
 ```
 
-[Trust the hooks](../../README.md#codex) and start a new thread after installing or updating.
-The [T3 provider](../../README.md#using-with-t3-code) must use the same Codex home. Existing
-sessions can retain a previous hook hash. Set `T3CODE_HOME` if the server uses a directory other
-than `~/.t3`. Delivery requires Codex turn IDs and stays inactive in Claude Code and outside T3.
+3. In the same shell, run `codex`, open `/hooks` and trust the three user-report hooks
+   (`UserPromptSubmit`, `PreToolUse` and `Stop`). If the provider already uses
+   [codex-trusted](../../README.md#codex), it handles this on startup.
+4. Start a **new T3 thread** with that provider. Try **Give me a short summary of the last
+   two commits and have user-report show the files changed in each as a separate HTML chart.**
+   The chart should appear below the answer with the mascot on the right. In supervised
+   modes the main chat shows a static preview.
+
+Set `T3CODE_HOME` in the provider environment if the server uses a directory other than
+`~/.t3`. Delivery stays inactive in Claude Code and outside T3.
 
 ## Edit the prompts
+
+The bundled prompts work without setup. To customize them, run this optional block in the same shell.
+
+```sh
+profile="$CODEX_HOME/plugins/data/user-report-kvokka-harness-plugins"
+mkdir -p -m 700 "$profile"
+for file in fork.md display.md; do
+  if [ ! -f "$profile/$file" ]; then
+    cp "$cache"/user-report/*/"$file" "$profile/$file"
+  fi
+done
+```
 
 Edit the copies in the profile directory above. Each hook reads its file again on the next
 invocation. You can change the wording without reinstalling, trusting hooks again or starting
 a new thread. Delete an override to use the bundled default. Set `USER_REPORT_DIR` to an absolute
-directory in the provider environment to keep all three settings files elsewhere.
+directory in the provider environment to keep both prompts elsewhere.
 
 | File | What it controls |
 |---|---|
-| [fork.md](fork.md) | When to skip, how to present facts, what to compare and whether to include Pip, the waving sprout |
+| [fork.md](fork.md) | When to skip, how to present facts, what to compare and how to include the mascot |
 | [display.md](display.md) | How the main model presents the finished result. Keep `{{delivery}}` where the tool arguments or prepared Markdown belong. If omitted, the hook appends them. |
-| `captures.json` | Optional authorized commands by working directory. The fork sees only scenario names. |
 
-For example, add this rule to `fork.md` to avoid an extra message for short updates.
+For example, add this rule to `fork.md` to guide the choice of screenshots.
 
-> Skip acknowledgements and routine status updates. For a visible change, prefer an approved
-> before-after scenario. If none fits, show the old and new behavior in two lines.
+> For CLI changes show the same input on both revisions. For UI changes capture just the
+> affected component. Skip routine status messages.
 
-The hook supplies the reply format separately. The fork can return `SKIP`, request `CAPTURE name`,
-return `TEXT` followed by the finished Markdown, or preview and render HTML. Prompt edits do not
-change tool permissions.
+The hook appends delivery instructions. The fork can return `SKIP`, send `TEXT` followed by
+finished Markdown including image references, or preview and render HTML.
 
-## Authorize a comparison
+## Automatic comparisons
 
-A scenario authorizes a **host command** each time the fork selects it in that directory. Use trusted
-commits and synthetic data. The command runs in disposable Git worktrees outside the model sandbox
-and can reach the network. Keep credentials, publishing commands and live services out of scenarios.
-See [capture limits](../before-after/README.md#scope-and-limits).
+Ask for the behavior you want to see, for example **Show how the CLI handles an empty file
+before and after this fix.** The fork reads the project rules, Git history, relevant code and
+tests. It chooses the base and candidate commits, designs a reproducible example and runs
+the installed [before-after skill](../before-after/skills/before-after/SKILL.md) from its shell.
+There is no per-project setup.
 
-Create `captures.json` in the profile directory. Use the exact absolute directory where the Codex
-turn runs as the key. Replace the example path with the project or T3 worktree directory. Each
-value is an argument array for the installed [before-after tool](../before-after/README.md#capture).
-Use short scenario names with letters, digits, hyphens or underscores.
+The fork inherits the source thread's runtime mode. **In full-access mode the fork can run
+commands with full access.** Put test restrictions in the project's instructions and hooks.
+The worker never runs a command supplied by the model. The native shell runs the capture
+under the project's normal approval and sandbox rules. The capture tool's temporary worktrees
+share Git metadata. See [capture limits](../before-after/README.md#scope-and-limits).
 
-```json
-{
-  "/path/to/trusted-project": {
-    "queue-terminal": ["terminal", "--before", "HEAD^", "--after", "HEAD", "--", "cat", "queue.txt"],
-    "queue-browser": ["browser", "--path", "/index.html", "--selector", "#queue", "--", "python3", "-m", "http.server", "{port}", "--bind", "127.0.0.1"]
-  }
-}
-```
-
-Refs resolve at capture time. Pin both commit IDs for a fixed comparison. The tool defaults to
-HEAD and its first parent and excludes uncommitted work. The plugin locates it in the same
-marketplace cache. Set `USER_REPORT_BEFORE_AFTER` to its absolute executable path if needed.
-
-Without a matching entry, the fork can reuse supplied images, describe a change or skip. For a
-new capture the worker invokes the named scenario once, then gives the fork a second turn to
-inspect the two PNGs with `view_image`. Both must be inspected before delivery. The main model
-receives only the Markdown image references. A failed capture leaves the original reply intact.
+The fork checks exit codes, opens both PNGs with `view_image` and can repeat the capture.
+Only the selected pair needs to appear in the final Markdown. Keep the files in the capture
+directory available while you need the images. Git captures exclude uncommitted edits.
+If a project rule or missing prerequisite prevents a useful capture, the fork can explain
+the limitation in text.
 
 ## Delivery and cost
 
-Every eligible answer uses one fork turn to decide. New captures use one more fork turn for review.
-The fork uses the source model and options in supervised read-only mode. Cache hits depend on the
-provider. The fork can use `html_preview` and `html_render` for a visual report. The default animation
-respects reduced motion. PR summaries use existing evidence. The fork cannot post or update PRs.
+Each eligible answer uses one fork turn to decide, capture and review. The fork uses the
+source model and options. Cache hits depend on the provider. The fork can use `html_preview`
+and `html_render` for a visual report. The [bundled SVG](mascot.svg)
+peeks up, sticks out its tongue and slips back out of sight. With reduced motion enabled,
+the mascot stays still. The fork loads it with `{{mascotCommand}}` for both preview and render.
+To omit it, remove the mascot paragraph and code block from your copy of `fork.md`.
+The report instructions prohibit publishing and PR changes. The hook blocks direct PR
+tools. Shell permissions follow the project.
 
 | Outcome | Main chat | Extra main model turns |
 |---|---|---|

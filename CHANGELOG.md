@@ -15,6 +15,27 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## user-report
 
+### 0.5.2
+
+- Keep report titles aligned to the left and place the animated mascot at the right edge.
+
+### 0.5.1
+
+- Animate the tongue separately from the smile. The mascot peeks up once and ducks back
+  out of view. Reduced motion keeps the still pose.
+
+### 0.5.0
+
+- Bundle a vector mascot for HTML reports. It plays once and stays beside the heading.
+  Reduced motion shows the still pose.
+- Document a clean install for both plugins with optional prompt customization.
+
+### 0.4.0
+
+- The fork chooses revisions and a terminal or browser scenario, runs before-after through the
+  project's shell and inspects the selected PNGs. Remove the scenario registry and host command
+  runner. The fork inherits the source thread's runtime mode.
+
 ### 0.3.0
 
 - Edit the fork and display prompts in the provider profile. The fork can skip delivery, return

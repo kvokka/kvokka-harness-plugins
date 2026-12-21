@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="report-mascot" viewBox="0 0 412 380"
+     width="74" height="68" aria-hidden="true" style="display:block;flex:none;order:1;margin-left:auto;overflow:hidden">
+  <defs>
+    <radialGradient id="ur-skin" cx=".36" cy=".37" r=".7">
+      <stop stop-color="#fff997"/><stop offset=".67" stop-color="#ffda50"/><stop offset="1" stop-color="#eb912e"/>
+    </radialGradient>
+    <linearGradient id="ur-steel" x2=".22" y2="1">
+      <stop stop-color="white"/><stop offset=".22" stop-color="#c8cace"/><stop offset=".49" stop-color="#77787e"/>
+      <stop offset=".72" stop-color="#e5e6e2"/><stop offset=".92" stop-color="#faf7ee"/><stop offset="1" stop-color="#95918c"/>
+    </linearGradient>
+    <radialGradient id="ur-white" cx=".56" cy=".57" r=".6">
+      <stop stop-color="white"/><stop offset=".75" stop-color="#fffaf0"/><stop offset="1" stop-color="#b8a282"/>
+    </radialGradient>
+    <radialGradient id="ur-iris">
+      <stop offset=".45" stop-color="#341c18"/><stop offset=".73" stop-color="#ba6645"/><stop offset="1" stop-color="#502622"/>
+    </radialGradient>
+    <linearGradient id="ur-tongue" x2=".1" y2="1">
+      <stop stop-color="#a0183d"/><stop offset=".36" stop-color="#ef4061"/>
+      <stop offset=".76" stop-color="#ff7a89"/><stop offset="1" stop-color="#ec4164"/>
+    </linearGradient>
+    <linearGradient id="ur-denim" x2="0" y2="1">
+      <stop stop-color="#5481a0"/><stop offset="1" stop-color="#204361"/>
+    </linearGradient>
+    <radialGradient id="ur-shadow">
+      <stop offset=".52" stop-color="#873210" stop-opacity=".85"/><stop offset="1" stop-color="#bf541c" stop-opacity="0"/>
+    </radialGradient>
+    <g id="ur-lens">
+      <circle r="66" fill="none" stroke="#4b4844" stroke-width="19"/>
+      <circle r="66" fill="none" stroke="url(#ur-steel)" stroke-width="15"/>
+      <path d="M-57-30A65 65 0 0 1 35-54" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g id="ur-pupil">
+      <circle r="21" fill="url(#ur-iris)"/><circle r="11" fill="#241d1c"/>
+      <circle cx="-6" cy="-7" r="3.8" fill="white"/><circle cx="7" cy="5" r="2" fill="#fff" opacity=".55"/>
+    </g>
+  </defs>
+  <g id="ur-head">
+    <path fill="url(#ur-skin)" d="M2 395v-39l24-14Q7 278 39 245V184C39 76 108 26 199 22C305 15 389 75 386 177V329L410 345V395Z"/>
+    <path fill="none" stroke="#45372c" stroke-width="4" stroke-linecap="round"
+          d="M193 25Q129-4 77 72M185 26Q137 10 101 53M184 20Q116-3 67 88M208 26Q269-19 338 61M216 22Q282-7 350 69M211 25Q263 7 308 57M211 25Q241 13 276 47"/>
+    <path d="M0 380q9-24 44-6v21H0ZM340 380q38-44 72-10v25h-72Z" fill="#302c2b"/>
+    <path fill="url(#ur-denim)" stroke="#223d54" stroke-width="3" d="M25 318Q55 367 310 337C340 334 368 298 387 305L392 329L328 395H56L21 344Z"/>
+    <path d="M29 330Q65 375 312 345L384 316M71 355L66 380M294 350L301 380" stroke="#acccde" stroke-width="3" stroke-dasharray="5 4" fill="none"/>
+    <g fill="#1e2e42" stroke="#7399b3" stroke-width="3"><circle cx="55" cy="359" r="10"/><circle cx="322" cy="355" r="10"/></g>
+    <path fill="#393334" d="M302 139L383 146Q399 147 394 184L312 188Z"/>
+    <path stroke="#625d5e" stroke-width="4" d="M328 165H393"/>
+    <rect x="317" y="136" width="18" height="58" rx="7" fill="url(#ur-steel)" stroke="#504b45" stroke-width="3"/>
+    <g id="ur-mouth">
+      <path fill="#52192a" stroke="#84351e" stroke-width="4"
+            d="M83 276Q157 299 246 268C237 329 115 351 83 276Z"/>
+      <path fill="#fff7dd" d="M96 282Q154 300 234 275L222 285Q160 307 106 290Z"/>
+    </g>
+    <g id="ur-tip">
+      <ellipse cx="153" cy="344" rx="70" ry="28" fill="url(#ur-shadow)"/>
+      <path fill="url(#ur-tongue)" stroke="#a72746" stroke-width="3"
+            d="M119 306Q140 292 162 301Q184 288 208 299C206 320 203 357 165 363C124 369 104 343 119 306Z"/>
+      <path d="M161 301Q153 314 158 338Q158 315 168 299Z" fill="#c32650"/>
+      <path d="M124 331Q123 345 138 350" fill="none" stroke="#ffb1b1" stroke-width="6" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(-3 170 171)">
+      <circle cx="113" cy="189" r="86" fill="url(#ur-shadow)"/>
+      <circle cx="249" cy="189" r="86" fill="url(#ur-shadow)"/>
+      <circle cx="101" cy="171" r="61" fill="#edac34"/><circle cx="237" cy="171" r="61" fill="#edac34"/>
+      <g id="ur-eyes">
+        <circle cx="101" cy="171" r="59" fill="url(#ur-white)"/><circle cx="237" cy="171" r="59" fill="url(#ur-white)"/>
+        <g id="ur-gaze"><use href="#ur-pupil" x="129" y="183"/><use href="#ur-pupil" x="224" y="184"/></g>
+      </g>
+      <use href="#ur-lens" x="101" y="171"/><use href="#ur-lens" x="237" y="171"/>
+      <path d="M155 130Q169 152 183 130Q174 171 183 212Q169 190 155 212Q164 171 155 130" fill="url(#ur-steel)"/>
+    </g>
+  </g>
+  <script>
+  (() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const play = (id, origin, frames) => {
+      const part = document.getElementById('ur-' + id)
+      part.style.transformOrigin = origin
+      part.animate(frames.map(([offset, transform]) => ({offset, transform, easing: 'ease-in-out'})),
+        {duration: 2600, fill: 'both'})
+    }
+    const hidden = 'translateY(105%)'
+    play('head', '206px 380px', [
+      [0, hidden], [.16, 'translateY(31%)'], [.25, 'translateY(31%)'],
+      [.36, 'rotate(-3deg)'], [.45, 'none'], [.63, 'rotate(3deg)'],
+      [.8, 'none'], [.86, 'translateY(6%)'], [1, hidden]
+    ])
+    play('gaze', '0 0', [
+      [0, 'translate(-22px,-22px)'], [.18, 'translate(-22px,-22px)'],
+      [.25, 'translate(7px,-17px)'], [.42, 'none'], [.77, 'none'], [1, 'translate(-20px,-24px)']
+    ])
+    play('eyes', '170px 171px', [[0, 'none'], [.34, 'none'], [.36, 'scaleY(.02)'], [.39, 'none'], [1, 'none']])
+    const smile = 'scaleY(.18)'
+    play('mouth', '164px 282px', [[0, smile], [.39, smile], [.46, 'none'], [.74, 'none'], [.8, smile], [1, smile]])
+    const tucked = 'scale(0)'
+    play('tip', '162px 300px', [
+      [0, tucked], [.44, tucked], [.45, 'scale(.95,.12)'], [.48, 'scale(1.08,.36)'], [.54, 'skewX(-13deg) scale(.92,1.13)'],
+      [.6, 'skewX(12deg) scale(1.05,.92)'], [.66, 'skewX(-7deg) scale(1,1.04)'],
+      [.71, 'none'], [.76, 'scale(1.08,.32)'], [.77, 'scale(.95,.12)'], [.78, tucked], [1, tucked]
+    ])
+  })()
+  </script>
+</svg>

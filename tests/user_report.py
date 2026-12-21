@@ -4,6 +4,7 @@ import base64
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -19,7 +20,7 @@ class Report(unittest.TestCase):
         self.root = Path(tmp.name)
         self.env = dict(os.environ, T3CODE_HOME=tmp.name, CLAUDE_PLUGIN_DATA=tmp.name, USER_REPORT_DELIVERY="inline",
                         USER_REPORT_DIR=tmp.name)
-        plugin = self.root / "installed"
+        plugin = self.root / "owner's installation"
         shutil.copytree(Path(__file__).resolve().parents[1] / "plugins/user-report", plugin)
         self.hook = plugin / "hooks/report.mjs"
         (plugin / "t3.mjs").write_text("""
@@ -80,10 +81,10 @@ class Report(unittest.TestCase):
         self.calls(0)
         self.db.execute("UPDATE orchestration_v2_projection_runs SET status='completed'")
         self.db.commit()
-        fork, mode, send = self.calls(3)
+        fork, send = self.calls(2)
         self.assertEqual(fork["sourcePoint"], {"type": "run", "runId": "source"})
         self.assertTrue(fork["sideChat"])
-        self.assertEqual(mode["runtimeMode"], "approval-required")
+        self.assertEqual(send["type"], "message.dispatch")
         self.assertEqual(send["threadId"], "user-report-turn")
         self.assertEqual(send["modelSelection"]["instanceId"], "local")
         self.add("report", "child", send["threadId"])
@@ -93,7 +94,7 @@ class Report(unittest.TestCase):
             ('report','dynamic_tool','completed','{"output":{"htmlRender":{"attachmentId":"card"}}}')""")
         self.db.execute("UPDATE orchestration_v2_projection_runs SET status='completed'")
         self.db.commit()
-        link = self.calls(4)[-1]
+        link = self.calls(3)[-1]
         self.assertEqual(link["type"], "thread.created.record")
         self.assertEqual((link["parentRunId"], link["targetRunId"]), ("source", "report"))
         self.assertEqual(link["parentThreadId"], "parent")
@@ -104,7 +105,7 @@ class Report(unittest.TestCase):
         self.db.execute("UPDATE orchestration_v2_projection_runs SET status='completed'")
         self.db.commit()
         self.feed(self.stop)
-        send = self.calls(3)[-1]
+        send = self.calls(2)[-1]
         self.add("report", "child", send["threadId"])
         if newer:
             self.db.execute("INSERT INTO orchestration_v2_projection_runs VALUES('later','parent',2,'running','{}')")
@@ -118,7 +119,7 @@ class Report(unittest.TestCase):
                             (json.dumps(item),))
         self.db.execute("UPDATE orchestration_v2_projection_runs SET status='completed'")
         self.db.commit()
-        show = self.calls(4)[-1]
+        show = self.calls(3)[-1]
         if newer or stale or self.env["USER_REPORT_DELIVERY"] == "panel":
             self.assertEqual(show["type"], "thread.created.record")
             self.assertEqual(show["parentRunId"], "source")
@@ -144,7 +145,7 @@ class Report(unittest.TestCase):
         self.feed(tool, 0 if html else 2)
         self.feed(tool, 2)
         self.assertEqual(self.feed(self.stop), "")
-        self.calls(4)
+        self.calls(3)
 
     def test_inline_html(self):
         self.inline("full-access")
@@ -171,7 +172,7 @@ class Report(unittest.TestCase):
     def test_prompts_reload_and_skip(self):
         self.finish("source", "5")
         self.feed(self.stop)
-        send = self.calls(3)[-1]
+        send = self.calls(2)[-1]
         self.add("report", "child", send["threadId"])
         prompt = dict(hook_event_name="UserPromptSubmit")
         for label in ("First rule", "Edited rule"):
@@ -180,23 +181,23 @@ class Report(unittest.TestCase):
             self.assertEqual(self.feed(prompt), "")
         self.finish("report", "SKIP")
         time.sleep(1.2)
-        self.calls(3)
+        self.calls(2)
 
     def test_identical_text_needs_no_display_turn(self):
         self.finish("source", "Import 3 → 0.  \nExport 2 → 1.")
         self.feed(self.stop)
-        self.add("report", "child", self.calls(3)[-1]["threadId"])
+        self.add("report", "child", self.calls(2)[-1]["threadId"])
         self.finish("report", "TEXT\nImport 3 → 0.\nExport 2 → 1.")
         time.sleep(1.2)
-        self.calls(3)
+        self.calls(2)
         self.assertFalse((self.root / "user-report-turn.md").exists())
 
     def test_text_delivery(self):
         self.finish("source", "A change")
         self.feed(self.stop)
-        self.add("report", "child", self.calls(3)[-1]["threadId"])
+        self.add("report", "child", self.calls(2)[-1]["threadId"])
         self.finish("report", "TEXT\nOld → new")
-        show = self.calls(4)[-1]
+        show = self.calls(3)[-1]
         self.assertEqual(show["messageId"], "user-report-turn:show:text:0")
         self.db.execute("UPDATE orchestration_v2_projection_runs SET payload_json=json_set(payload_json,'$.userMessageId',?) WHERE run_id='source'",
                         (show["messageId"],))
@@ -209,75 +210,49 @@ class Report(unittest.TestCase):
             self.assertNotIn("{{delivery}}", context)
         self.feed(dict(hook_event_name="PreToolUse", tool_name="Bash"), 2)
         self.feed(self.stop)
-        self.calls(4)
+        self.calls(3)
 
-    def test_capture(self):
-        # Invoke the real installed dependency on two disposable, synthetic commits.
-        repo = self.root / "sample"
-        repo.mkdir()
-        self.env["GIT_CONFIG_GLOBAL"] = str(self.root / "gitconfig")
-        self.env["TMPDIR"] = str(self.root)
-        self.env["USER_REPORT_BEFORE_AFTER"] = str(Path(__file__).resolve().parents[1] /
-            "plugins/before-after/skills/before-after/scripts/before-after")
-
-        def git(*args):
-            subprocess.run(["git", *args], cwd=repo, env=self.env, check=True)
-
-        git("init", "-q", "-b", "example")
-        for n in (18, 6):
-            (repo / "queue.txt").write_text(str(n))
-            git("add", "queue.txt")
-            git("-c", "user.name=Trial", "-c", "user.email=test@example.org", "commit", "-qm", f"test: {n}")
-        (self.root / "captures.json").write_text(json.dumps({
-            str(repo): {"queue": ["terminal", "--", "cat", "queue.txt"]},
-            str(self.root): {"other": ["terminal", "--", "false"]}}))
-        self.finish("source", "Changed queue")
-        self.feed(self.stop, cwd=str(repo))
-        send = self.calls(3)[-1]
-        self.assertIn("queue", send["text"])
-        self.assertNotIn("other", send["text"])
+    def capture(self, missing=False):
+        self.finish("source", "Changed")
+        self.feed(self.stop)
+        fork, send = self.calls(2)
+        self.assertEqual(fork["type"], "thread.fork")
+        self.assertEqual(send["type"], "message.dispatch")
         self.add("report", "child", send["threadId"])
-        self.finish("report", "CAPTURE queue")
-        review = self.calls(4, timeout=50)[-1]
-        self.assertEqual(review["threadId"], send["threadId"])
-        self.assertIn("0 -> 0", review["text"])
-        self.db.execute("UPDATE orchestration_v2_projection_runs SET status='running', ordinal=2, payload_json=json_set(payload_json,'$.userMessageId',?) WHERE run_id='report'",
-                        (review["messageId"],))
-        self.db.execute("DELETE FROM orchestration_v2_projection_turn_items WHERE run_id='report'")
-        self.db.commit()
-        context = self.feed(dict(hook_event_name="UserPromptSubmit"), turn_id="child")
-        paths = [str(self.root / f"user-report-turn-{side}.png") for side in ("before", "after")]
-        tool = dict(hook_event_name="PreToolUse", tool_name="view_image")
-        self.feed(tool, 2, turn_id="child", tool_input=dict(path="unrelated"))
-        for path in paths:
-            self.assertTrue(Path(path).read_bytes().startswith(b"\x89PNG"))
-            self.assertIn(path, context)
-            self.feed(tool, turn_id="child", tool_input=dict(path=path))
+        tool = dict(hook_event_name="PreToolUse")
+        for name in ("Bash", "exec_command", "write_stdin"):
+            self.assertEqual(self.feed(tool, turn_id="child", tool_name=name,
+                                       tool_input=dict(command="git log -1")), "")
+        # The fork can reject the first capture and select a different checked pair.
+        paths = [f"/tmp/before-after-pair/{side}.png" for side in ("before", "after")]
+        for path in ["/tmp/before-after-draft/before.png", *paths[:1 if missing else 2]]:
+            self.feed(tool, turn_id="child", tool_name="view_image", tool_input=dict(path=path))
             self.db.execute("INSERT INTO orchestration_v2_projection_turn_items VALUES('report','dynamic_tool','completed',?)",
                             (json.dumps(dict(toolName="view_image", input=dict(path=path))),))
             self.db.commit()
-        self.finish("report", "\n".join(f"![Image]({p})" for p in paths))
-        show = self.calls(5)[-1]
-        self.assertEqual(show["messageId"], "user-report-turn:show:pair:0")
+        markdown = f"![Before]({paths[0]})\n![After]({paths[1]})"
+        self.finish("report", "TEXT\n" + markdown)
+        if missing:
+            time.sleep(1.2)
+            self.calls(2)
+            return
+        show = self.calls(3)[-1]
+        self.assertEqual(show["messageId"], "user-report-turn:show:text:0")
         self.assertEqual(show["threadId"], "parent")
         self.db.execute("UPDATE orchestration_v2_projection_runs SET payload_json=json_set(payload_json,'$.userMessageId',?) WHERE run_id='source'",
                         (show["messageId"],))
-        self.finish("source", "\n".join(f"![Image]({p})" for p in paths))
+        self.finish("source", markdown)
         delivery = self.feed(dict(hook_event_name="UserPromptSubmit"))
         for path in paths:
             self.assertIn(path, delivery)
-        self.assertNotIn("cat queue.txt", delivery)
+        self.assertNotIn("draft", delivery)
+        self.feed(tool, 2, tool_name="Bash")
 
-    def test_unauthorized_capture(self):
-        (self.root / "captures.json").write_text(json.dumps({
-            str(self.root): {"queue": ["terminal", "--", "cat", "queue.txt"]}}))
-        self.finish("source", "Queue")
-        self.feed(self.stop, cwd=str(self.root))
-        self.add("report", "child", self.calls(3)[-1]["threadId"])
-        self.finish("report", "CAPTURE queue -- another-command")
-        time.sleep(1.2)
-        self.calls(3)
-        self.assertFalse((self.root / "user-report-turn.capture").exists())
+    def test_capture(self):
+        self.capture()
+
+    def test_unchecked_pair_is_not_published(self):
+        self.capture(missing=True)
 
     def test_skip(self):
         self.db.execute("UPDATE orchestration_v2_projection_runs SET status='interrupted'")
@@ -299,16 +274,28 @@ class Report(unittest.TestCase):
         prompt = dict(hook_event_name="UserPromptSubmit")
         self.assertEqual(self.feed(prompt), "")
         context = json.loads(self.feed(prompt, turn_id="child"))["hookSpecificOutput"]["additionalContext"]
-        self.assertIn("prefers-reduced-motion", context)
+        self.assertNotIn("{{mascotCommand}}", context)
+        command = json.loads(re.search(r"exec_command\(\{cmd: (.+?)\}\)", context)[1])
+        mascot = subprocess.check_output(["sh", "-c", command], text=True).strip()
+        self.assertIn("prefers-reduced-motion", mascot)
+        self.assertNotIn(mascot, context)
         self.assertIn("before-after", context)
         tool = dict(hook_event_name="PreToolUse", tool_input=dict(html="<p>test</p>"))
         self.assertEqual(self.feed(tool, tool_name="Bash"), "")
-        for name in ("Bash", "mcp__t3_code__pull_request_update", "mcp__t3_code__t3_thread_send",
+        self.db.execute("""UPDATE orchestration_v2_projection_threads
+            SET payload_json=json_set(payload_json,'$.lineage.parentThreadId','parent')
+            WHERE thread_id='user-report-turn'""")
+        self.db.commit()
+        self.feed(tool, turn_id="child", tool_name="mcp__t3_code__t3_thread_read", tool_input=dict(threadId="parent"))
+        self.feed(tool, 2, turn_id="child", tool_name="mcp__t3_code__t3_thread_read", tool_input=dict(threadId="other"))
+        for name in ("mcp__t3_code__pull_request_update", "mcp__t3_code__t3_thread_send",
                      "mcp__t3_code__html_render", "mcp__other__html_preview"):
             self.feed(tool, 2, turn_id="child", tool_name=name)
         self.feed(tool, 2, turn_id="child", tool_name="mcp__t3_code__html_preview", tool_input=dict(path="file"))
+        self.feed(tool, 2, turn_id="child", tool_name="mcp__t3_code__html_preview")
+        tool["tool_input"]["html"] += mascot
         self.feed(tool, 2, turn_id="child", tool_name="mcp__t3_code__html_preview",
-                  tool_input=dict(html="<style>p { color: var(--muted) }</style>"))
+                  tool_input=dict(html=mascot + "<style>p { color: var(--muted) }</style>"))
         for method in ("html_preview", "html_render"):
             self.feed(tool, turn_id="child", tool_name="mcp__t3_code__" + method)
             if method == "html_render":
