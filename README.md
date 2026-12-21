@@ -8,6 +8,7 @@ marketplace and enable the ones a session needs. They also run under
 | Plugin | What |
 |---|---|
 | [before-after](plugins/before-after/README.md) | capture a terminal command or a browser scenario on two commits as local PNGs |
+| [user-report](plugins/user-report/README.md) | a T3 Code fork chooses when to report and runs comparisons with [before-after](plugins/user-report/README.md#install-both-plugins) |
 | [dcg](plugins/dcg/README.md) | every shell command goes through `dcg` (destructive_command_guard) before it runs |
 | [context-budget](plugins/context-budget/README.md) | past a soft context limit the agent wraps up; past a hard one the session stops, its state in a file |
 | [shell-tools](plugins/shell-tools/README.md) | agents search with `rg` and `ast-grep` and read JSON with `toon` |
@@ -28,6 +29,7 @@ a tool fails and names the command.
 | Tool | Used by | Install |
 |---|---|---|
 | `uv`, Git, Chromium | [before-after](plugins/before-after/README.md#setup) | `mise use -g uv`, system Git and the skill's browser setup |
+| Node.js, T3 Code | user-report | `mise use -g node@24` and the [T3 CLI](https://github.com/pingdotgg/t3code) |
 | `jq` | context-budget, shell-tools, warm-worktrees, gate-guard | `mise use -g jq` |
 | `dcg` | dcg | `mise use -g github:Dicklesworthstone/destructive_command_guard` |
 | `rg` | shell-tools | `mise use -g ripgrep` |
@@ -108,6 +110,9 @@ the examples below set compaction at about 600000 tokens.
 See [context-budget](plugins/context-budget/README.md#settings) for how the two limits meet.
 
 ## Using with T3 Code
+
+For automatic reports, [install before-after and user-report together](plugins/user-report/README.md#install-both-plugins)
+in the Codex home of the provider that should show them.
 
 A provider instance in `~/.t3/userdata/settings.json` gives its sessions the plugins, the environment and the
 launch arguments. T3 expands neither `~` nor `$HOME` in an instance's paths and environment: write absolute paths

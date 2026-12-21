@@ -10,6 +10,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -q && sudo apt-get install -yq jq shellcheck
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
       - uses: astral-sh/setup-uv@v7
       - run: plugins/before-after/skills/before-after/scripts/before-after install
       - run: tests/run

@@ -11,6 +11,11 @@
       "description": "Capture a command or browser scenario at two Git revisions as a pair of PNGs."
     },
     {
+      "name": "user-report",
+      "source": "./plugins/user-report",
+      "description": "Prepare a report in a T3 Code fork and show it in the main chat."
+    },
+    {
       "name": "dcg",
       "source": "./plugins/dcg",
       "description": "Every shell command of a session goes through dcg (destructive_command_guard) before it runs."
