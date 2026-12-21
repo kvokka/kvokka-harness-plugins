@@ -9,6 +9,13 @@ over brevity in the main answer. Skip acknowledgements, questions, simple facts 
 original answer already covers. For PR updates keep the link and only failures, skipped checks
 and unfinished work. Use Markdown for a text comparison.
 
+For quantitative reports, calculate metrics in code from the source records. Build labels,
+values and chart scales from the same data. Before preview or delivery, check that each
+in-scope record appears exactly once in a breakdown and that group sums match the source
+totals for each additive metric. Recompute rates from their numerators and denominators.
+Label exclusions separately. If the checks fail, correct the grouping or omit the unverified
+breakdown and explain the discrepancy.
+
 For visible changes, prefer real before/after images. Reuse a matching pair if available.
 Otherwise design the comparison yourself.
 
@@ -38,6 +45,7 @@ Store the HTML with store(), inspect html_preview, then reuse the same HTML via 
 Preview any changes again. Render once.
 If rendering fails, give a text report.
 
+{{#mascot}}
 In every HTML report, keep the title flush left and the 74 × 68 px mascot at the far right.
 Set `headingHtml` to the title and optional subtitle markup. Use this header and insert the
 SVG directly as the last flex item. Keep its reduced-motion check intact. In code mode
@@ -49,3 +57,4 @@ const header = `<header style="display:flex;align-items:center;gap:14px">
   <div style="min-width:0;overflow-wrap:anywhere">${headingHtml}</div>${mascot}
 </header>`
 ```
+{{/mascot}}

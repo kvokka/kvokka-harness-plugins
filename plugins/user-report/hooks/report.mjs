@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { hash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -25,6 +26,13 @@ TEXT and both Markdown images with their absolute paths. Never ask the parent to
 function prompt(name) {
   const path = join(profile, name + '.md')
   return readFileSync(existsSync(path) ? path : new URL('../' + name + '.md', import.meta.url), 'utf8')
+}
+
+// The prompt, preview and render hooks run in separate processes for the same fork.
+function showMascot(threadId) {
+  const rate = Number(process.env.USER_REPORT_MASCOT_PERCENT?.trim() || 3)
+  const percent = rate >= 0 && rate <= 100 ? rate : 3
+  return hash('sha256', threadId, 'buffer').readUInt32BE() / 2 ** 32 < percent / 100
 }
 
 const db = existsSync(file) && new DatabaseSync(file, { readOnly: true, timeout: 1000 })
@@ -224,9 +232,12 @@ function hook(input) {
   const marker = /^(user-report-[a-z0-9-]+):show:(html|png|text):([0-9]+)$/.exec(userMessageId)
   if (marker) return display(input, marker)
   if (source.parentThreadId.startsWith(prefix)) {
+    const includeMascot = showMascot(source.parentThreadId)
     if (event === 'UserPromptSubmit' && source.ordinal === 1) {
       const command = "cat '" + mascot.replaceAll("'", "'\\''") + "'"
-      const additionalContext = prompt('fork').replace('{{mascotCommand}}', () => JSON.stringify(command)) + protocol
+      const additionalContext = prompt('fork')
+        .replace(/{{#mascot}}([\s\S]*?){{\/mascot}}/g, (_, block) => includeMascot ? block : '')
+        .replace('{{mascotCommand}}', () => JSON.stringify(command)) + protocol
       console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext } }))
     }
     if (event !== 'PreToolUse') return
@@ -241,7 +252,10 @@ function hook(input) {
     } else if (/(?:^|[;{])\s*color\s*:\s*var\(\s*--muted\s*\)/i.test(input.tool_input.html)) {
       console.error('Use var(--foreground) for readable text. The --muted background hides labels.')
       process.exitCode = 2
-    } else if (prompt('fork').includes('{{mascotCommand}}') &&
+    } else if (!includeMascot && input.tool_input.html.includes('id="report-mascot"')) {
+      console.error('Omit the mascot and its slot for this report.')
+      process.exitCode = 2
+    } else if (includeMascot && prompt('fork').includes('{{mascotCommand}}') &&
         !input.tool_input.html.includes(readFileSync(mascot, 'utf8').trim())) {
       console.error('Insert the complete bundled mascot SVG to the right of the heading before preview and render.')
       process.exitCode = 2

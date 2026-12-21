@@ -15,6 +15,12 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## user-report
 
+### 0.6.0
+
+- Ask the fork to calculate metrics in code and check coverage and group totals before delivery.
+- Show the mascot in 3% of HTML reports by default. Set `USER_REPORT_MASCOT_PERCENT` to
+  adjust the probability for a provider.
+
 ### 0.5.2
 
 - Keep report titles aligned to the left and place the animated mascot at the right edge.

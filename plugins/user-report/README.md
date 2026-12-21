@@ -32,8 +32,7 @@ cache="$CODEX_HOME/plugins/cache/kvokka-harness-plugins"
    [codex-trusted](../../README.md#codex), it handles this on startup.
 4. Start a **new T3 thread** with that provider. Try **Give me a short summary of the last
    two commits and have user-report show the files changed in each as a separate HTML chart.**
-   The chart should appear below the answer with the mascot on the right. In supervised
-   modes the main chat shows a static preview.
+   The chart should appear below the answer. In supervised modes the main chat shows a static preview.
 
 Set `T3CODE_HOME` in the provider environment if the server uses a directory other than
 `~/.t3`. Delivery stays inactive in Claude Code and outside T3.
@@ -90,14 +89,36 @@ directory available while you need the images. Git captures exclude uncommitted 
 If a project rule or missing prerequisite prevents a useful capture, the fork can explain
 the limitation in text.
 
+## Numbers and charts
+
+The default fork prompt asks the model to compute metrics in code, account for each source
+record once and reconcile each group total with the source before showing a breakdown.
+The fork performs these checks. The hook does not validate arbitrary chart data.
+
+## Mascot frequency
+
+The [mascot](mascot.svg) appears on the right in **3% of HTML reports** by default.
+It peeks up, sticks out its tongue and ducks back down. Reduced motion keeps it still.
+Other reports reserve no space for it. Preview, render and retries use the same choice
+for a given report.
+
+Set `USER_REPORT_MASCOT_PERCENT` in the [T3 provider environment](../../README.md#using-with-t3-code).
+Use a number from `0` (never) to `100` (always). Missing, empty or invalid values use `3`.
+For example, to see the animation in every HTML report, add this entry to the provider's
+`environment` array and start a new session.
+
+```json
+{ "name": "USER_REPORT_MASCOT_PERCENT", "value": "100" }
+```
+
+When customizing `fork.md`, keep the SVG instructions and `{{mascotCommand}}` inside
+`{{#mascot}}` and `{{/mascot}}`. The hook omits that block when the mascot is absent.
+
 ## Delivery and cost
 
 Each eligible answer uses one fork turn to decide, capture and review. The fork uses the
 source model and options. Cache hits depend on the provider. The fork can use `html_preview`
-and `html_render` for a visual report. The [bundled SVG](mascot.svg)
-peeks up, sticks out its tongue and slips back out of sight. With reduced motion enabled,
-the mascot stays still. The fork loads it with `{{mascotCommand}}` for both preview and render.
-To omit it, remove the mascot paragraph and code block from your copy of `fork.md`.
+and `html_render` for a visual report.
 The report instructions prohibit publishing and PR changes. The hook blocks direct PR
 tools. Shell permissions follow the project.
 

@@ -269,7 +269,36 @@ class Report(unittest.TestCase):
         time.sleep(.2)
         self.calls(0)
 
+    def test_mascot_frequency(self):
+        # Stable report IDs on either side of the default 3% threshold (2.97% and 3.05%).
+        self.add("first", "a", "user-report-160")
+        self.add("second", "b", "user-report-291")
+        prompt = dict(hook_event_name="UserPromptSubmit")
+        preview = dict(hook_event_name="PreToolUse", tool_name="mcp__t3_code__html_preview")
+        svg = (self.hook.parents[1] / "mascot.svg").read_text()
+        self.env.pop("USER_REPORT_MASCOT_PERCENT", None)
+        for rate, selected in [(None, "a"), ("0", ""), ("100", "ab"), ("3.1", "ab"),
+                               ("-1", "a"), ("101", "a"), ("invalid", "a"), ("", "a")]:
+            if rate is not None:
+                self.env["USER_REPORT_MASCOT_PERCENT"] = rate
+            for turn in "ab":
+                with self.subTest(rate=rate, turn=turn):
+                    context = self.feed(prompt, turn_id=turn)
+                    self.assertNotIn("{{", context)
+                    self.assertEqual("mascot.svg" in context, turn in selected)
+                    self.assertIn("group sums", context)
+                    self.feed(preview, 2 if turn in selected else 0, turn_id=turn, tool_input=dict(html="<h1>Title</h1>"))
+                    self.feed(preview, 0 if turn in selected else 2, turn_id=turn, tool_input=dict(html=svg))
+
+        self.db.execute("""INSERT INTO orchestration_v2_projection_turn_items VALUES
+            ('second','dynamic_tool','completed','{"toolName":"t3-code.html_preview"}')""")
+        self.db.commit()
+        render = dict(hook_event_name="PreToolUse", tool_name="mcp__t3_code__html_render")
+        self.feed(render, 2, turn_id="b", tool_input=dict(html=svg))
+        self.feed(render, turn_id="b", tool_input=dict(html="<h1>Title</h1>"))
+
     def test_isolation(self):
+        self.env["USER_REPORT_MASCOT_PERCENT"] = "100"
         self.add("report", "child", "user-report-turn")
         prompt = dict(hook_event_name="UserPromptSubmit")
         self.assertEqual(self.feed(prompt), "")
