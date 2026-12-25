@@ -15,6 +15,10 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## user-report
 
+### 0.7.1
+
+- Explain how to check pending hook approvals in the provider's Codex home.
+
 ### 0.7.0
 
 - Read `.user-report/fork.md` and `.user-report/display.md` from the current Git worktree
