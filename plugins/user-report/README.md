@@ -27,9 +27,8 @@ cache="$CODEX_HOME/plugins/cache/kvokka-harness-plugins"
 "$cache"/before-after/*/skills/before-after/scripts/before-after install
 ```
 
-3. In the same shell, run `codex`, open `/hooks` and trust the three user-report hooks
-   (`UserPromptSubmit`, `PreToolUse` and `Stop`). If the provider already uses
-   [codex-trusted](../../README.md#codex), it handles this on startup.
+3. In the same shell, run `codex` and open `/hooks`. Review any pending approvals for
+   `UserPromptSubmit`, `PreToolUse` and `Stop`. Check that each user-report hook is enabled and trusted.
 4. Start a **new T3 thread** with that provider. Try **Give me a short summary of the last
    two commits and have user-report show the files changed in each as a separate HTML chart.**
    The chart should appear below the answer. In supervised modes the main chat shows a static preview.

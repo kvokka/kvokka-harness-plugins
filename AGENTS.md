@@ -12,7 +12,6 @@ plugins/<name>/.claude-plugin/plugin.json  Claude manifest and any Claude-only h
 plugins/<name>/.codex-plugin/plugin.json   Codex manifest (needs "interface": {"displayName": ...})
 plugins/<name>/hooks/hooks.json            hooks of both harnesses; commands use ${CLAUDE_PLUGIN_ROOT}
 plugins/<name>/...                         scripts, prompts, skills
-bin/codex-trusted                          the temporary Codex trust wrapper
 tests/run                                  the test runner; tests/<name>.sh and tests/*.py are its tests
 ```
 
@@ -35,8 +34,7 @@ tests/run                                  the test runner; tests/<name>.sh and 
 10. No `doctor` and no version checks: a hook that misses a tool fails with a clear reason.
 11. Less code is better; no stubs, no code "for later".
 12. The product is in English. Tests live in `tests/`; CI runs them and `shellcheck`.
-13. The Codex trust wrapper is temporary: delete it once Codex or T3 trusts plugin hooks on their own.
-14. A plugin is general-purpose: it carries no name or rule of a particular project or workflow and takes its
+13. A plugin is general-purpose: it carries no name or rule of a particular project or workflow and takes its
     settings from where it is called (the project's root, the profile that enables it). Prefer a reusable plugin to
     a single-purpose one when the abstraction is cheap: the next use is then a setting, not another plugin.
 
