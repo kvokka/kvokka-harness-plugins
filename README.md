@@ -76,21 +76,49 @@ enabled = true
 Sessions that need another set of plugins get a `CODEX_HOME` of their own (`CODEX_HOME=~/.codex-coder codex plugin
 add ...`, then `CODEX_HOME=~/.codex-coder codex`).
 
-Codex runs a plugin's hook only once the user trusts it (`/hooks` in the TUI), and any change of the plugin, an
-update included, makes it untrusted again; Codex then skips the hook without a word. Until Codex trusts plugin hooks
-on its own, run Codex through [`bin/codex-trusted`](bin/codex-trusted). Through `codex app-server` in its
-`CODEX_HOME` it trusts the hooks of the installed, enabled plugins of the marketplaces in
-`CODEX_TRUSTED_MARKETPLACES` (names split by spaces or commas, default `kvokka-harness-plugins`; add another, e.g.
-`ponytail`, for its plugins too), so an update of such a plugin needs no approval. Then it runs the real `codex` (the
-first one on `PATH` that is not the wrapper, or `CODEX_TRUSTED_REAL`) with the same arguments. A plugin that is not
-installed is left alone. When a hook stays untrusted all the same, Codex is not started: the wrapper names the hooks
-and the cause on stderr and exits 1. It needs `python3`:
+### Verified hook updates
+
+Codex checks the whole plugin again when a hook runs. An update can require another review in
+`/hooks` even when the command stays the same. To delegate that review for selected plugins,
+install [codex-trusted](bin/codex-trusted) from a reviewed checkout and keep the executable outside
+the plugin cache. Use Python 3.11 or newer on Unix and sign in to GitHub CLI with read access.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/kvokka/kvokka-harness-plugins/main/bin/codex-trusted \
-  -o ~/.local/bin/codex-trusted && chmod +x ~/.local/bin/codex-trusted
-codex-trusted     # instead of codex, with the same arguments
+install -Dm755 bin/codex-trusted ~/.local/bin/codex-trusted
+gh api repos/kvokka/kvokka-harness-plugins --jq .id
 ```
+
+In each Codex home, create `trusted-marketplaces.toml` owned by your user and writable only by you.
+The default home is `~/.codex`. Check the repository ID and who can publish to its main branch before
+adding a plugin. Each entry authorizes all enabled hooks shipped in that plugin, including new commands.
+
+```toml
+[marketplaces]
+"user-report@kvokka-harness-plugins" = "kvokka/kvokka-harness-plugins#1473284937"
+```
+
+Launch `codex-trusted` with your usual Codex arguments. It finds `codex` on PATH or uses
+`CODEX_TRUSTED_REAL`. Without a policy, Codex handles hook trust itself.
+
+- For new or modified hooks, the wrapper checks the configured HTTPS URL, installation metadata,
+  repository ID and current GitHub-verified commit on `main`. It checks the catalog and installed plugin
+  files against the Git tree and compares their fingerprint with the one Codex reports. It rejects
+  links and generated runtime files during approval. Root plugins can contain Codex's Git metadata.
+  The Git index can change independently of the checked source files.
+- The wrapper serializes checks in each home. It records the last verified revision per repository
+  in `.verified-plugin-revisions.json` to refuse rollbacks and divergent history. It trusts GitHub's
+  verification and branch permissions. Protect the wrapper, policy, account, local configuration and
+  runtime from other writers. Existing approvals stay under Codex's own checks.
+- The CLI checks at launch and after successful `plugin add` and `plugin marketplace upgrade` commands.
+  For stdio app-server clients such as T3 it checks before starting, resuming or forking a thread and
+  before each new turn. It reloads approvals in the same process. An update during a running turn
+  may require a retry. Reopen an already running standalone CLI after an external update.
+- If verification fails, the wrapper stops the CLI launch or rejects the affected request. Check the
+  source and GitHub login. Reinstall a clean copy for unexpected files. Use the original Codex binary
+  and `/hooks` for manual review. Removing an entry stops future approvals and leaves past approvals intact.
+
+Tested with Codex 0.180.0. Each plugin must use a local source in the Git marketplace and declare its hooks
+in `hooks/hooks.json`. Use a full checkout of the default branch `main` or an explicit `main` ref.
 
 ### Settings
 

@@ -1,143 +1,252 @@
 #!/usr/bin/env python3
-"""codex-trusted: which hooks it trusts, and runs against a fake codex that speaks the app-server protocol."""
+"""Exercise both entry points with a local publisher and a line-oriented Codex double."""
 
-import importlib.machinery
-import importlib.util
+import hashlib
 import json
 import os
+import random
+import runpy
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
-sys.dont_write_bytecode = True
-WRAPPER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bin", "codex-trusted")
-loader = importlib.machinery.SourceFileLoader("codex_trusted", WRAPPER)
-spec = importlib.util.spec_from_loader("codex_trusted", loader)
-wrapper = importlib.util.module_from_spec(spec)
-loader.exec_module(wrapper)
+WRAPPER = Path(__file__).resolve().parents[1] / "bin/codex-trusted"
+wrapper = runpy.run_path(str(WRAPPER))
+PID = "probe@sample"
+PIN = "owner/store#125"
+URL = "https://github.com/owner/store.git"
+KEY = f"{PID}:hooks/hooks.json:stop:0:0"
 
-# A fake codex. `app-server` keeps FAKE_HOOKS in memory: config/batchWrite trusts the hooks it names (unless
-# FAKE_WRITE_NOOP) and logs its params to FAKE_LOG; FAKE_FAIL names a method that fails. Anything else prints its
-# arguments.
-FAKE = r'''#!/usr/bin/env python3
-import json, os, sys
-if sys.argv[1:2] != ["app-server"]:
-    print("ran " + json.dumps(sys.argv[1:]))
-    sys.exit(0)
-hooks = json.loads(os.environ["FAKE_HOOKS"])
-for line in sys.stdin:
-    msg = json.loads(line)
-    m, p, result = msg["method"], msg["params"], {}
-    print(json.dumps({"method": "note/unrelated", "params": {}}), flush=True)
-    if m == os.environ.get("FAKE_FAIL"):
-        print(json.dumps({"id": msg["id"], "error": {"message": "boom"}}), flush=True)
-        continue
-    if m == "config/read":
-        result = {"layers": [
-            {"name": {"type": "user", "profile": "p", "file": "/wrong"}, "version": "v0"},
-            {"name": {"type": "user", "file": os.environ["CODEX_HOME"] + "/config.toml"}, "version": "v1"}]}
-    elif m == "hooks/list":
-        result = {"data": [{"cwd": "/", "hooks": hooks}]}
-    elif m == "config/batchWrite":
-        with open(os.environ["FAKE_LOG"], "w") as f:
-            json.dump(p, f)
-        keys = {e["keyPath"].split('"')[1] for e in p["edits"]}
-        for h in hooks:
-            if h["key"] in keys and not os.environ.get("FAKE_WRITE_NOOP"):
-                h["trustStatus"] = "trusted"
-    print(json.dumps({"id": msg["id"], "result": result}), flush=True)
+GH = '''#!/usr/bin/env python3
+import json, pathlib, sys
+assert sys.argv[1:4] == ["api", "--hostname", "github.com"]
+print(json.dumps(json.loads((pathlib.Path.home()/"github").read_text())[sys.argv[4]]))
 '''
 
-OURS = {"kvokka-harness-plugins"}
+CODEX = '''#!/usr/bin/env python3
+import json, os, sys, pathlib
+if sys.argv[1:2] != ["app-server"]:
+    print(json.dumps(sys.argv[1:]))
+    sys.exit()
+home = pathlib.Path(os.environ["CODEX_HOME"])
+for line in sys.stdin:
+    m = json.loads(line)
+    method = m.get("method")
+    if method == "initialized":
+        continue
+    p = m.get("params") or {}
+    result = {}
+    if method == "config/read":
+        result = {"layers":[{"name":{"type":"user","file":str(home/"config.toml")},"version":"v"}]}
+    elif method == "hooks/list":
+        hooks = json.loads((home/"hooks").read_text())
+        if (home/"approved").exists():
+            for h in hooks:
+                if (home/"approved").read_text() == h["currentHash"]:
+                    h["trustStatus"] = "trusted"
+        result = {"data":[{"hooks":hooks,"warnings":[],"errors":[]}]}
+    elif method == "config/batchWrite":
+        assert p["expectedVersion"] == "v" and p["filePath"] == str(home/"config.toml")
+        if p["edits"]:
+            assert p["reloadUserConfig"]
+            with (home/"writes").open("a") as f:
+                print(json.dumps(p["edits"]),file=f)
+            if not (home/"noop").exists():
+                (home/"approved").write_text(p["edits"][0]["value"])
+        result = {"status":"ok", "version":"v"}
+    elif method != "initialize":
+        with (home/"calls").open("a") as f:
+            print(method,file=f)
+        print(json.dumps({"method":"notice","params":{}}),flush=True)
+        result = p
+    print(json.dumps({"id":m["id"],"result":result}),flush=True)
+'''
 
 
-def hook(**kw):
-    h = {"key": "dcg@kvokka-harness-plugins:hooks/hooks.json:pre_tool_use:0:0", "source": "plugin",
-         "pluginId": "dcg@kvokka-harness-plugins", "trustStatus": "modified", "currentHash": "sha256:new",
-         "isManaged": False, "enabled": True}
-    h.update(kw)
-    return h
+def dump(file, obj):
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(json.dumps(obj))
 
 
-class Edits(unittest.TestCase):
-    def test_trusts_new_and_modified_hooks_of_the_chosen_marketplaces_only(self):
-        hooks = [
-            hook(),
-            hook(key="k2", trustStatus="untrusted"),
-            hook(key="k3", trustStatus="trusted"),
-            hook(key="k4", pluginId="dcg@other"),
-            hook(key="k5", source="user"),
-            hook(key="k6", enabled=False),
-            hook(key="k7", isManaged=True),
-            hook(key="k8", pluginId="ponytail@ponytail"),
-        ]
-        self.assertEqual(wrapper.edits(hooks, OURS), [
-            {"keyPath": 'hooks.state."dcg@kvokka-harness-plugins:hooks/hooks.json:pre_tool_use:0:0".trusted_hash',
-             "value": "sha256:new", "mergeStrategy": "upsert"},
-            {"keyPath": 'hooks.state."k2".trusted_hash', "value": "sha256:new", "mergeStrategy": "upsert"},
-        ])
-        self.assertEqual([e["keyPath"] for e in wrapper.edits(hooks, OURS | {"ponytail"})][-1],
-                         'hooks.state."k8".trusted_hash')
-
-    def test_reads_the_marketplaces_from_the_environment(self):
-        os.environ["CODEX_TRUSTED_MARKETPLACES"] = "kvokka-harness-plugins, ponytail"
-        try:
-            self.assertEqual(wrapper.marketplaces(), {"kvokka-harness-plugins", "ponytail"})
-        finally:
-            del os.environ["CODEX_TRUSTED_MARKETPLACES"]
-        self.assertEqual(wrapper.marketplaces(), OURS)
+def fingerprint(root):
+    digest = hashlib.sha256(b"codex-plugin-bundle-v1")
+    for item in (root, *sorted(root.rglob("*"))):
+        name = str(item.relative_to(root)).encode() if item != root else b""
+        digest.update(len(name).to_bytes(8, "little") + name)
+        if item.is_dir():
+            digest.update(b"directory")
+        else:
+            data = item.read_bytes()
+            digest.update(b"file" + len(data).to_bytes(8, "little") + data)
+    return "sha256:" + digest.hexdigest()
 
 
-class Run(unittest.TestCase):
+class Trust(unittest.TestCase):
     def setUp(self):
-        self.dir = tempfile.mkdtemp()
-        os.mkdir(os.path.join(self.dir, "bin"))
-        fake = os.path.join(self.dir, "bin", "codex")
-        with open(fake, "w") as f:
-            f.write(FAKE)
-        os.chmod(fake, 0o755)
-        self.log = os.path.join(self.dir, "log.json")
-        self.env = dict(os.environ, PATH=os.path.join(self.dir, "bin") + os.pathsep + os.path.dirname(sys.executable),
-                        CODEX_HOME=self.dir, FAKE_LOG=self.log,
-                        FAKE_HOOKS=json.dumps([hook(), hook(key="k3", trustStatus="trusted"),
-                                               hook(key="k4", pluginId="x@other")]))
-        for name in ("CODEX_TRUSTED_REAL", "CODEX_TRUSTED_MARKETPLACES"):
-            self.env.pop(name, None)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name).resolve()
+        self.codex = self.home / ".codex"
+        self.market = self.codex / ".tmp/marketplaces/sample"
+        self.catalog = self.market / wrapper["CATALOG"]
+        self.bundle = self.codex / "plugins/cache/sample/probe/local"
+        self.policy = self.codex / "trusted-marketplaces.toml"
+        self.config = self.codex / "config.toml"
+        self.provider = self.home / "github"
+        for name, script in (("gh", GH), ("codex", CODEX)):
+            executable = self.home / name
+            executable.write_text(script)
+            executable.chmod(0o700)
+        self.env = {"HOME": str(self.home), "PATH": f"{self.home}:{Path(sys.executable).parent}:/usr/bin:/bin",
+                    "CODEX_HOME": str(self.codex)}
+        self.codex.mkdir()
+        self.policy.write_text(f'[marketplaces]\n"{PID}" = "{PIN}"\n')
+        self.config.write_text(f'[marketplaces.sample]\nsource_type="git"\nsource="{URL}"\n'
+                               f'[plugins."{PID}"]\nenabled=true\n')
+        self.publish(1)
 
-    def run_wrapper(self, **env):
-        return subprocess.run([WRAPPER, "exec", "a b"], env=dict(self.env, **env), capture_output=True, text=True,
-                              timeout=60)
+    def publish(self, version, ahead=True):
+        sha = str(version) * 40
+        tree = "f" * 40
+        dump(self.market / wrapper["METADATA"], {"source_type": "git", "source": URL, "ref_name": None,
+                                                     "sparse_paths": [], "revision": sha})
+        dump(self.catalog, {"name": "sample", "plugins": [
+            {"name": "probe", "source": {"source": "local", "path": "./probe"}}]})
+        dump(self.bundle / ".codex-plugin/plugin.json", {"name": "probe"})
+        dump(self.bundle / "hooks/hooks.json", {"hooks": {"Stop": []}})
+        (self.bundle / "probe").write_text(str(version))
+        files = {wrapper["CATALOG"]: self.catalog}
+        files.update({f"probe/{f.relative_to(self.bundle)}": f for f in self.bundle.rglob("*") if f.is_file()})
+        rows = [{"path": k, "mode": "100644", "type": "blob", "sha": wrapper["blob"](f.read_bytes())}
+                for k, f in files.items()]
+        dump(self.provider, {
+            "repositories/125": {"full_name": "owner/store", "id": 125},
+            "repositories/125/commits/refs/heads/main": {
+                "sha": sha, "commit": {"verification": {"verified": True}, "tree": {"sha": tree}}},
+            f"repositories/125/git/trees/{tree}?recursive=1": {"sha": tree, "truncated": False, "tree": rows},
+            f"repositories/125/compare/{'1'*40}...{sha}?per_page=1": {"status": "ahead" if ahead else "behind"},
+        })
+        self.hook = {"key": KEY, "source": "plugin", "pluginId": PID, "enabled": True, "isManaged": False,
+                         "sourcePath": str(self.bundle / "hooks/hooks.json"), "trustStatus": "modified",
+                         "currentHash": "sha256:" + "a"*64 + "/" + fingerprint(self.bundle)}
+        dump(self.codex / "hooks", [self.hook])
 
-    def test_writes_trust_to_the_user_layer_then_runs_codex(self):
-        r = self.run_wrapper()
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(r.stdout, 'ran ["exec", "a b"]\n')
-        self.assertEqual(r.stderr, "codex-trusted: trusted 1 plugin hook(s)\n")
-        with open(self.log) as f:
-            params = json.load(f)
-        self.assertEqual(params["filePath"], self.dir + "/config.toml")
-        self.assertEqual(params["expectedVersion"], "v1")
-        self.assertTrue(params["reloadUserConfig"])
-        self.assertEqual([e["value"] for e in params["edits"]], ["sha256:new"])
+    def cli(self, *args):
+        return subprocess.run([WRAPPER, *args], cwd=self.home, env=self.env,
+                              text=True, capture_output=True, timeout=6, check=False)
 
-    def test_nothing_to_trust_runs_codex_quietly(self):
-        r = self.run_wrapper(FAKE_HOOKS=json.dumps([hook(trustStatus="trusted"), hook(key="k4", pluginId="x@other")]))
-        self.assertEqual((r.returncode, r.stdout, r.stderr), (0, 'ran ["exec", "a b"]\n', ""))
-        self.assertFalse(os.path.exists(self.log))
+    def refuse(self, reason):
+        result = self.cli("exec")
+        self.assertEqual((result.returncode, result.stdout), (1, ""), result.stderr)
+        self.assertIn(reason, result.stderr)
+        self.assertFalse((self.codex / "writes").exists())
 
-    def test_a_hook_left_untrusted_stops_codex_loudly(self):
-        for env in ({"FAKE_FAIL": "config/batchWrite"}, {"FAKE_WRITE_NOOP": "1"}):
-            r = self.run_wrapper(**env)
-            self.assertEqual((r.returncode, r.stdout), (1, ""))
-            self.assertIn("codex is not started", r.stderr)
-            self.assertIn("not trusted: dcg@kvokka-harness-plugins:hooks/hooks.json:pre_tool_use:0:0", r.stderr)
+    def test_name_alone_grants_nothing(self):
+        self.policy.unlink()
+        self.env["CODEX_TRUSTED_MARKETPLACES"] = "sample"
+        result = self.cli("exec", "two words")
+        self.assertEqual(json.loads(result.stdout), ["exec", "two words"])
+        self.assertFalse((self.codex / "writes").exists())
 
-    def test_a_broken_app_server_stops_codex_loudly(self):
-        r = self.run_wrapper(FAKE_FAIL="hooks/list")
-        self.assertEqual((r.returncode, r.stdout), (1, ""))
-        self.assertIn("hooks/list", r.stderr)
+    def test_only_selected_enabled_unmanaged_hooks(self):
+        others = [dict(self.hook, **change) for change in (
+            {"isManaged": True}, {"enabled": False}, {"pluginId": "extra@sample"}, {"source": "user"})]
+        dump(self.codex / "hooks", [self.hook, *others])
+        for _ in range(2):
+            result = self.cli("exec", "two words")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout), ["exec", "two words"])
+        self.assertEqual(json.loads((self.codex / "writes").read_text()), [
+            {"keyPath": f'hooks.state."{KEY}".trusted_hash', "value": self.hook["currentHash"],
+             "mergeStrategy": "upsert"}])
+
+    def test_wrong_origin(self):
+        self.config.write_text(self.config.read_text().replace("owner/store", "other/store"))
+        self.refuse("configured source")
+
+    def test_wrong_repository_id(self):
+        data = json.loads(self.provider.read_text())
+        data["repositories/125"]["id"] = 126
+        dump(self.provider, data)
+        self.refuse("repository changed")
+
+    def test_unsigned_and_stale_commits(self):
+        data = json.loads(self.provider.read_text())
+        head = data["repositories/125/commits/refs/heads/main"]
+        head["commit"]["verification"]["verified"] = False
+        dump(self.provider, data)
+        self.refuse("unverified commit")
+        head["sha"] = "b"*40
+        dump(self.provider, data)
+        self.refuse("not current main")
+
+    def test_catalog_substitution(self):
+        self.catalog.write_text("{}")
+        self.refuse("marketplace manifest changed")
+
+    def test_bundle_substitution_even_with_matching_codex_hash(self):
+        (self.bundle / "probe").write_text("changed")
+        self.hook["currentHash"] = "sha256:" + "a"*64 + "/" + fingerprint(self.bundle)
+        dump(self.codex / "hooks", [self.hook])
+        self.refuse("unverified file")
+
+    def test_links_and_stale_inventory(self):
+        (self.bundle / "extra").symlink_to(self.provider)
+        self.refuse("unsupported file")
+        (self.bundle / "extra").unlink()
+        self.hook["currentHash"] = "sha256:" + "a"*64 + "/sha256:" + "b"*64
+        dump(self.codex / "hooks", [self.hook])
+        self.refuse("stale bundle hash")
+
+    def test_missing_file_and_runtime_artifacts_are_not_blessed(self):
+        (self.bundle / "probe").unlink()
+        self.refuse("missing signed files")
+        (self.bundle / "__pycache__").mkdir()
+        self.refuse("unverified runtime files")
+
+    def test_metadata_and_hook_path_must_belong_to_the_installation(self):
+        self.hook["sourcePath"] = str(self.home / "hooks/hooks.json")
+        dump(self.codex / "hooks", [self.hook])
+        self.refuse("unexpected hook path")
+        self.publish(1)
+        file = self.market / wrapper["METADATA"]
+        file.write_text(file.read_text().replace("owner/store", "other/store"))
+        self.refuse("installation metadata")
+
+    def test_write_failure_blocks_cli(self):
+        (self.codex / "noop").touch()
+        result = self.cli("exec")
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn("still untrusted", result.stderr)
+
+    def test_live_server_reloads_and_rejects_rollback_without_forwarding(self):
+        with subprocess.Popen([WRAPPER, "app-server", "-c", "thread_unload_delay_secs=0"], cwd=self.home,
+                              env=self.env, text=True, stdin=-1, stdout=-1) as proc:
+            def request(method, i):
+                print(json.dumps({"method": method, "params": {"text": "example"}, "id": i}),
+                      file=proc.stdin, flush=True)
+                reply = json.loads(proc.stdout.readline())
+                if reply.get("method") == "notice":
+                    reply = json.loads(proc.stdout.readline())
+                self.assertEqual(reply["id"], i)
+                return reply
+            request("initialize", 1)
+            self.assertIn("result", request("thread/start", 2))
+            self.publish(2, ahead=False)
+            self.assertIn("rollback", request("turn/start", 3)["error"]["message"])
+            self.publish(2)
+            self.assertEqual(request("turn/start", 4)["result"], {"text": "example"})
+            self.assertEqual((self.codex / "calls").read_text().splitlines(), ["thread/start", "turn/start"])
+            self.assertEqual(len((self.codex / "writes").read_text().splitlines()), 2)
+            proc.stdin.close()
+            self.assertEqual(proc.wait(timeout=4), 0)
 
 
 if __name__ == "__main__":
-    unittest.main()
+    seed = int(os.getenv("TEST_SEED", random.SystemRandom().getrandbits(32)))
+    print("seed", seed, flush=True)
+    tests = list(unittest.defaultTestLoader.loadTestsFromTestCase(Trust))
+    random.Random(seed).shuffle(tests)
+    sys.exit(not unittest.TextTestRunner().run(unittest.TestSuite(tests)).wasSuccessful())
