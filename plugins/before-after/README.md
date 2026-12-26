@@ -16,7 +16,8 @@ tool="$PWD/scripts/before-after"
 ```
 
 This downloads the matching Playwright headless browser into the user's cache and keeps other browsers.
-uv manages the script's Python dependencies. Both modes use the same browser. No server stays running.
+uv keeps the script's Python dependencies in one cached environment that every installed copy shares.
+Both modes use the same browser. No server stays running.
 
 ## Capture
 
