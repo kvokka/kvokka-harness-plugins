@@ -2,6 +2,7 @@
 """Run the installed skill's command against a disposable repository."""
 
 import os
+import shutil
 import struct
 import subprocess
 import tempfile
@@ -88,6 +89,34 @@ class BeforeAfter(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn("Before:", result.stdout)
         self.assertRegex(result.stderr.lower(), "timeout|timed out")
+
+    def test_copies_of_the_script_share_one_cached_environment(self):
+        cache = self.folder / "uv"
+        environments = []
+        for copy in ("one", "two"):
+            scripts = self.folder / copy
+            shutil.copytree(CAPTURE.parent, scripts)
+            subprocess.run([scripts / CAPTURE.name, "--help"], cwd=self.repo, env=self.env | {"UV_CACHE_DIR": str(cache)},
+                           check=True, capture_output=True, timeout=20)
+            environments.append(sorted(cache.glob("environments-v*/*/*")))
+        self.assertTrue(environments[0])
+        self.assertEqual(*environments)
+
+    def test_a_ready_environment_starts_without_the_package_index(self):
+        self.assertEqual(self.capture("--help").returncode, 0)
+        # uv refuses like this when its index cache is stale and the index is out of reach.
+        uv = self.folder / "bin" / "uv"
+        uv.parent.mkdir()
+        uv.write_text(f"""#!/bin/sh
+case " $* " in *" --offline "*) exec '{shutil.which("uv")}' "$@" ;; esac
+echo 'error: Failed to fetch: https://pypi.org/simple/playwright/' >&2
+exit 2
+""")
+        uv.chmod(0o755)
+        self.env["PATH"] = f"{uv.parent}:{self.env['PATH']}"
+        result = self.capture("--help")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("usage: before-after", result.stdout)
 
 
 if __name__ == "__main__":
