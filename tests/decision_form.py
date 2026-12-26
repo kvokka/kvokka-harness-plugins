@@ -1,8 +1,5 @@
-#!/usr/bin/env -S uv run --no-config --script
-# /// script
-# requires-python = ">=3.11,<3.15"
-# dependencies = ["playwright==1.64.0"]
-# ///
+#!/usr/bin/env -S uv tool run --no-config --python >=3.11,<3.15 --with playwright==1.64.0 python
+# Not `uv run --script`: uv keys that environment by the script's path, so every copy would get its own.
 """Talk MCP to the server the way each harness starts it."""
 
 import json
