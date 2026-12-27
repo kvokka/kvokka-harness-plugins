@@ -28,7 +28,7 @@ PRODUCTION, PREVIEW = "main", "preview"
 # https://developers.cloudflare.com/workers/platform/limits/#static-assets
 LARGEST = 25 * 1024 * 1024
 # The features of the Workers runtime from this day. A site without a script uses none of them.
-COMPATIBILITY = "2026-12-28"
+COMPATIBILITY = "2026-12-01"
 # A service token for a site behind Cloudflare Access: the variables and the headers that carry them.
 TOKEN = {"CF_ACCESS_CLIENT_ID": "CF-Access-Client-Id", "CF_ACCESS_CLIENT_SECRET": "CF-Access-Client-Secret"}
 # Access sends a stranger to its login page or refuses the request.
