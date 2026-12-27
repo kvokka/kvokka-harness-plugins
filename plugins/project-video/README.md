@@ -197,8 +197,8 @@ Each part counts as a request to the worker.
 #### Preview on request
 
 `docs/site.sh request` puts the current commit on the branch `preview` and asks Cloudflare to build it. The result appears
-at the address of the site with `preview-` in front and as a check of the commit, so also in its pull request. Each preview
-replaces the last one.
+at the address of the site with `preview-` in front, and among the checks of the commit if it has an open pull request.
+Each preview replaces the last one.
 
 1. Under **Settings > Build**, turn on preview builds with the preview command `./docs/site.sh preview`. Give them the same
    build variable and secrets.

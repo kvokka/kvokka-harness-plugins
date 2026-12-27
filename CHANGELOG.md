@@ -21,6 +21,7 @@ Each plugin has its own version; its section lists its releases, newest first.
 - Leave `film.mp4` and `film.lock.json` of a new film out of Git, because the documentation site keeps them.
 - Refuse a build when `docs/site.sh` and a film name different commits of the plugin. The README has the rule with which
   Renovate updates both.
+- Say that the result of `docs/site.sh request` appears among the checks of an open pull request alone.
 
 ### 0.3.0
 

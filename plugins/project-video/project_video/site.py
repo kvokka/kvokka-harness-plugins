@@ -221,7 +221,7 @@ def request_preview():
     except urllib.error.HTTPError as error:
         reason = error.read(2000).decode(errors="replace").replace(hook.rsplit("/", 1)[-1], "...")
         raise ValueError(f"{commit} is on the branch {PREVIEW}, but the host refuses to build it: {reason}") from None
-    print(f"The host builds the preview of {commit}. The result appears as a check of that commit.")
+    print(f"The host builds the preview of {commit}. If the commit has an open pull request, the result appears among its checks.")
 
 
 def run(command):
