@@ -98,6 +98,10 @@ class Update(unittest.TestCase):
         ignored = shutil.ignore_patterns(".hyperframes", ".update", "node_modules")
         shutil.copytree(self.base, self.home, ignore=ignored)
         shutil.copytree(self.base / "node_modules", self.home / "node_modules", copy_function=os.link, symlinks=True)
+        installed = self.home / "node_modules/.package-lock.json"  # npm writes the directory's name into it
+        text = installed.read_text()
+        installed.unlink()
+        installed.write_text(text.replace('"name": "base"', '"name": "clone"', 1))
         self.addCleanup(shutil.rmtree, self.home)
         self.film, self.lock = self.home / "film.mp4", self.home / "film.lock.json"
 

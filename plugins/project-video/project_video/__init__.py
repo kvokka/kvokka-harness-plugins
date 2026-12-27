@@ -10,6 +10,7 @@ import hashlib
 import html
 import json
 import os
+import platform
 import re
 import shutil
 import signal
@@ -28,6 +29,7 @@ STREAM = (
     "codec_name profile level width height pix_fmt color_range color_space color_transfer color_primaries"
     " r_frame_rate time_base extradata_hash"
 ).split()
+BROWSER_VARIABLES = ["HYPERFRAMES_BROWSER_PATH", "PRODUCER_HEADLESS_SHELL_PATH", "PUPPETEER_EXECUTABLE_PATH"]
 SOUND_TAGS = {"audio", "hf-audio-group"}
 STILL_ROOT = re.compile(r"\s*window\.__timelines\[[^]]+\]\s*=\s*gsap\.timeline\(\{\s*paused:\s*true\s*\}\);?\s*")
 
@@ -213,10 +215,15 @@ class Sources:
 def plan(home, hyperframes):
     """The film's frame rate and its parts: name, first frame, end frame and key. Then the key of its sound, if any."""
     timeline = json.loads(run(hyperframes, "timeline", home, "--json"))["timeline"]
-    browser = run(hyperframes, "browser", "path").strip()
+    # Without one of these variables HyperFrames renders with the one browser build that its release downloads.
+    browser = next(filter(None, map(os.environ.get, BROWSER_VARIABLES)), None)
+    expect(
+        browser or (sys.platform, platform.machine()) != ("linux", "aarch64"),
+        "HyperFrames has no browser for Linux arm64: set HYPERFRAMES_BROWSER_PATH to a chrome-headless-shell or Chromium",
+    )
     tools = [
-        digest((home / "node_modules/.package-lock.json").read_bytes()),
-        run(browser, "--version").strip(),
+        json.loads((home / "node_modules/.package-lock.json").read_text())["packages"],
+        run(browser, "--version").strip() if browser else None,
         run("ffmpeg", "-version").splitlines()[0],
         RENDER,
     ]

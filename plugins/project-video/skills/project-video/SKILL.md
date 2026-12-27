@@ -39,12 +39,14 @@ the scene, their words. `index.html` decides how long a scene is; the storyboard
    This sheet is the board: leave out the page that `storyboard.md` describes.
    After a note, change that scene and its lines in the plan, then shoot all again: `git status` must list no other still.
    **Stop: build nothing further without the user's yes.**
-4. **Draft with sound.** Read `sound.md`. Add the sound and render the still scenes: `render --quality draft -o renders/draft.mp4`.
+4. **Draft with sound.** Read `sound.md`. Add the sound and render the still scenes:
+   `render --quality draft -o renders/draft.mp4`.
    **Stop: the user judges the pace and says yes.**
-5. **Scenes.** Read `motion.md` and animate. Subagents can take scenes that share nothing but `lib/`; only you edit `lib/` and `index.html`.
-6. **Check.** Read `review.md`. Run `check --json` and `snapshot --review`. Give the sheets and `STORYBOARD.md`, not the code, to a
-   subagent that has seen neither this conversation nor the scenes. Ask what each frame says, what jumps at each cut and
-   which `facts` do not match the picture. Fix what it finds.
+5. **Scenes.** Read `motion.md` and animate. Subagents can take scenes that share nothing but `lib/`; only you edit
+   `lib/` and `index.html`.
+6. **Check.** Read `review.md`. Run `check --json` and `snapshot --review`. Give the sheets and `STORYBOARD.md`, not the
+   code, to a subagent that has seen neither this conversation nor the scenes. Ask what each frame says, what jumps at
+   each cut and which `facts` do not match the picture. Fix what it finds.
 7. **Film.** Run `npm run update`. Open the sheet of numbered frames it prints and compare every value on it with the
    output of `./facts`. Commit `film.lock.json` with the sources. Ask where `film.mp4` should live, once.
 
