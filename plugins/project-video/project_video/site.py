@@ -83,8 +83,8 @@ def access():
     return {header: value for header, value in values.items() if value}
 
 
-def bring_tools(project, on_host):
-    """Put the project's tools and those of the build on PATH. Returns the directory for the build's npm packages."""
+def bring_tools(project, on_host, films):
+    """Put the project's tools on PATH, and FFmpeg for its films. Returns the directory for the build's npm packages."""
     lock = hashlib.sha256(b"".join(path.read_bytes() for path in sorted(HOST.iterdir()))).hexdigest()[:16]
     work = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache", "project-site", lock)
     shutil.copytree(HOST, work, dirs_exist_ok=True)
@@ -96,7 +96,7 @@ def bring_tools(project, on_host):
     if shutil.which("mise"):
         os.environ["MISE_TRUSTED_CONFIG_PATHS"] = f"{project}{os.pathsep}{work}"
         paths = []
-        for folder in (project, work):
+        for folder in (project, work) if films else (project,):
             call("mise", "-C", folder, "install", timeout=600)
             paths += subprocess.run(["mise", "-C", folder, "bin-paths"], check=True, text=True, stdout=subprocess.PIPE).stdout.split("\n")
         os.environ["PATH"] = os.pathsep.join([*filter(None, paths), os.environ["PATH"]])
@@ -200,16 +200,16 @@ def run(command):
     if command not in ("deploy", "preview"):
         for name in ("CLOUDFLARE_API_TOKEN", "CF_API_TOKEN"):  # the packages of a build never see what can deploy
             os.environ.pop(name, None)
-    work = bring_tools(project, on_host)
+    films = site["videos"] and command in ("build", "videos")
+    work = bring_tools(project, on_host, films)
     if command == "deploy":
         return publish(project, site, work, "deploy")
     if command == "preview":
         return publish(project, site, work, "preview", "--name", PREVIEW)
-    if command != "pages":
-        if site["videos"]:
-            build_films(project, site, token, work, on_host)
-        else:
-            print("docs/site.toml turns the videos off")
+    if films:
+        build_films(project, site, token, work, on_host)
+    elif command != "pages":
+        print("docs/site.toml turns the videos off")
     if command != "videos":
         build_pages(project, site)
 
