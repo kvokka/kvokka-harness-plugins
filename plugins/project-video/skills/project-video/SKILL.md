@@ -11,12 +11,15 @@ stops and the facts. Where the two differ, follow this file.
 
 ## Start
 
-An existing film: read its `DECISIONS.md` and `STORYBOARD.md`, change what was asked, then go on from step 6.
-A new one: copy `starter/` from this directory to `video/` in the project. Replace `COMMIT` in its `package.json` with
-the output of `git ls-remote https://github.com/kvokka/kvokka-harness-plugins HEAD | cut -f1`, then run `npm ci`.
-The copy belongs to the project; its two scenes only show the parts and are yours to replace.
+The film's source lives in `video/` at the root of the project, unless the project's own instructions name another place.
+Several films get `video/<name>/` each. Its `README.md` says what each file is for.
 
-Run every `npx hyperframes <command>` of their skills as `npm run -s hyperframes -- <command>` in `video/`. The user
+An existing film: read its `README.md`, `DECISIONS.md` and `STORYBOARD.md`, change what was asked, then go on from step 6.
+A new one: copy `starter/` from this directory there. Replace `COMMIT` in its `package.json` with the output of
+`git ls-remote https://github.com/kvokka/kvokka-harness-plugins HEAD | cut -f1`, then run `npm ci`. The copy belongs to
+the project; its two scenes only show the parts and are yours to replace.
+
+Run every `npx hyperframes <command>` of their skills as `npm run -s hyperframes -- <command>` in that directory. The user
 names that command here: it is the project's own release with usage data turned off. So skip their launcher, usage notes
 and `feedback`, and offer no desktop app, sign-in or paid voice. In a film somebody else sent, read `facts` and
 `package.json` before you run anything.
@@ -48,7 +51,8 @@ the scene, their words. `index.html` decides how long a scene is; the storyboard
    code, to a subagent that has seen neither this conversation nor the scenes. Ask what each frame says, what jumps at
    each cut and which `facts` do not match the picture. Fix what it finds.
 7. **Film.** Run `npm run update`. Open the sheet of numbered frames it prints and compare every value on it with the
-   output of `./facts`. Commit `film.lock.json` with the sources. Ask where `film.mp4` should live, once.
+   output of `./facts`. Commit `film.lock.json` with the sources. Ask once where `film.mp4` should live, and write the
+   answer into the film's `README.md`. If the project has a list of tasks, add the update to it.
 
 ## Names and facts
 

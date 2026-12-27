@@ -34,6 +34,12 @@ codex plugin marketplace add heygen-com/hyperframes --ref v0.10.79 --sparse .age
 codex plugin add hyperframes@hyperframes
 ```
 
+## The film in your repository
+
+The source goes to `video/` unless your project's instructions for agents name another place. The skill copies a
+[starter](skills/project-video/starter/README.md) there, and from then on the directory is yours. Its `README.md` lists
+what each file holds, how to update the film and what an agent without this plugin should tell you.
+
 ## Update a film
 
 In the film's directory:
