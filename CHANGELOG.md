@@ -15,6 +15,11 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## project-video
 
+### 0.2.0
+
+- Build a project's documentation site with its films and publish it on Cloudflare or GitHub Pages. The site keeps the
+  rendered films, and each build takes the last ones from there and renders only the scenes that changed.
+
 ### 0.1.0
 
 - Plan a film about a project with the user: three storylines, a sheet of numbered sketches, a draft with sound. HyperFrames

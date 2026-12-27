@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "dependencies": {
+    "@sparticuz/chromium": "158.0.1",
+    "wrangler": "4.177.0"
+  }
+}

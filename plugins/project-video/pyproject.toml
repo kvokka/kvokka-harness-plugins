@@ -1,15 +1,16 @@
 [project]
 name = "project-video"
-version = "0.1.0"
+version = "0.2.0"
 description = "Bring a HyperFrames film up to date by rendering only the scenes that changed."
 requires-python = ">=3.11"
 license = "MIT"
 
 [project.scripts]
 project-video = "project_video:main"
+project-site = "project_video.site:main"
 
 [build-system]
-requires = ["uv_build>=0.13,<0.14"]
+requires = ["uv_build>=0.13,<0.15"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
