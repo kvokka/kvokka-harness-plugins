@@ -26,6 +26,8 @@ keep the skills out of the others:
 
 ```sh
 export CODEX_HOME=~/.codex-video
+mkdir -p "$CODEX_HOME"
+codex login
 codex plugin marketplace add kvokka/kvokka-harness-plugins
 codex plugin add project-video@kvokka-harness-plugins
 codex plugin marketplace add heygen-com/hyperframes --ref v0.10.79 --sparse .agents --sparse .codex-plugin --sparse skills
