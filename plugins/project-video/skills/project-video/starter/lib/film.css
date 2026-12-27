@@ -1,0 +1,57 @@
+/* Shared by every scene: a change here renders the whole film again. */
+:root {
+  --ground: #f3d94e;
+  --ink: #221f52;
+  --paper: #f8f7f1;
+}
+/* Fonts are files, never names: HyperFrames renders a name from a stylesheet in a fallback font without a word. */
+@font-face {
+  font-family: "Film Sans";
+  font-weight: 700;
+  src: url("../node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2");
+}
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+html,
+body {
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: var(--ground);
+}
+.scene {
+  position: absolute;
+  inset: 0;
+  font-family: "Film Sans";
+  font-weight: 700;
+  color: var(--ink);
+}
+.title {
+  position: absolute;
+  left: 160px;
+  top: 760px;
+  font-size: 120px;
+  letter-spacing: -0.03em;
+}
+
+/* The object that crosses from scene to scene. One class for each place where it rests. */
+.sheet {
+  position: absolute;
+  background: var(--paper);
+  border: 6px solid var(--ink);
+}
+.sheet.large {
+  left: 160px;
+  top: 120px;
+  width: 1600px;
+  height: 560px;
+}
+.sheet.small {
+  left: 1360px;
+  top: 120px;
+  width: 400px;
+  height: 560px;
+}

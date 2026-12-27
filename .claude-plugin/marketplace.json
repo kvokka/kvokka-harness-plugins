@@ -59,6 +59,30 @@
       "name": "session-hold",
       "source": "./plugins/session-hold",
       "description": "A watcher outside the session leaves it a note, or holds it: until released, its shell commands may only list and delete files."
+    },
+    {
+      "name": "project-video",
+      "source": "./plugins/project-video",
+      "description": "Plan a film about a project with an agent, build it with HyperFrames and keep it current: an update renders only the scenes that changed."
+    },
+    {
+      "name": "hyperframes",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/heygen-com/hyperframes.git",
+        "path": "skills",
+        "ref": "v0.10.79",
+        "sha": "dab047359998ab4202982707096d40d4f28e1cd0"
+      },
+      "description": "HyperFrames' own skills at the release that project-video is tested with.",
+      "homepage": "https://hyperframes.heygen.com",
+      "license": "Apache-2.0",
+      "skills": [
+        "./hyperframes",
+        "./hyperframes-cli",
+        "./hyperframes-registry",
+        "./media-use"
+      ]
     }
   ]
 }

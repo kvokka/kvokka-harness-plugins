@@ -1,0 +1,14 @@
+#!/usr/bin/env node
+// Prints every value the film shows and can go stale, as one JSON object. A scene takes "files" by declaring the
+// variable fact_files; `npm run facts` then fills it in. A value that cannot be collected must fail the script: never
+// print a default for it.
+import { execFileSync } from "node:child_process";
+
+const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
+const root = git("rev-parse", "--show-toplevel");
+console.log(
+  JSON.stringify({
+    name: root.split("/").pop(),
+    files: git("-C", root, "ls-files").split("\n").length,
+  }),
+);

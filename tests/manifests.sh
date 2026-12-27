@@ -1,11 +1,12 @@
 #!/bin/sh
-# Manifests: each plugin has both manifests with one name and version, both marketplaces list exactly the plugins,
-# and the changelog has the plugin's current version.
+# Manifests: each plugin has both manifests with one name and version, both marketplaces list exactly the plugins
+# (Claude's also lists the ones of other repositories that they depend on), and the changelog has the plugin's current
+# version.
 set -eu
 cd "$(dirname "$0")/.."
 fail() { echo "$*"; exit 1; }
 dirs=$(find plugins -mindepth 1 -maxdepth 1 -type d | sed 's|^plugins/||' | sort)
-[ "$(jq -r '.plugins[] | "\(.name) \(.source)"' .claude-plugin/marketplace.json | sort)" = \
+[ "$(jq -r '.plugins[] | select(.source | strings) | "\(.name) \(.source)"' .claude-plugin/marketplace.json | sort)" = \
   "$(for p in $dirs; do echo "$p ./plugins/$p"; done)" ] || fail "the Claude marketplace does not list plugins/*"
 [ "$(jq -r '.plugins[] | "\(.name) \(.source.path)"' .agents/plugins/marketplace.json | sort)" = \
   "$(for p in $dirs; do echo "$p ./plugins/$p"; done)" ] || fail "the Codex marketplace does not list plugins/*"
