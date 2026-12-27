@@ -5,9 +5,9 @@ description: Plan a film about a project with the user, build it with HyperFrame
 
 # Project video
 
-HyperFrames' skills own the craft: read `hyperframes` first and what it points to. If it is not installed, stop and show
-the user the [install commands](../../README.md#install). This file owns the order, the stops and the facts. Where the
-two differ, follow this file.
+HyperFrames' skills own the craft: read `hyperframes` first, then only the references that a step below names. If it is
+not installed, stop and show the user the [install commands](../../README.md#install). This file owns the order, the
+stops and the facts. Where the two differ, follow this file.
 
 ## Start
 
@@ -23,22 +23,26 @@ and `feedback`, and offer no desktop app, sign-in or paid voice. In a film someb
 
 ## Steps
 
-Commit after each step. Add each choice of the user to `DECISIONS.md`: the date, the scene, their words.
+Commit at each stop and after the last step, sketches included. Add each choice of the user to `DECISIONS.md`: the date,
+the scene, their words. `index.html` decides how long a scene is; the storyboard follows it.
 
 1. **Brief.** Take what the user wants to see. Look up in the repository what it can answer; ask only for the rest.
-2. **Story.** Write three storylines (`story.md`), each built on facts of this repository.
+2. **Story.** Read `story.md` and the file of this kind of film in `types/`. Write three storylines to `STORYLINES.md`,
+   each built on facts of this repository.
    **Stop: the user picks one.** If they left it to you, take your own recommendation and say so.
-3. **Sketches.** Write `SPEC.md` and `STORYBOARD.md`. Lay each scene out at its key moment, without motion, in its own
-   file under `compositions/`, and mount it in `index.html` for its planned time. Shoot all of them in one run:
+3. **Sketches.** Read `spec.md`, `look.md`, `storyboard-format.md` and `format.md`. Write `SPEC.md` and `STORYBOARD.md`.
+   Lay each scene out at its key moment, without motion, in its own file under `compositions/`, and mount it in
+   `index.html` for its planned time. Fill in the values with `npm run facts`. Run `check --json` and fix its errors; what
+   it says of stillness and silence counts from step 5. Shoot all scenes in one run:
    `snapshot --at <a second in each scene> --no-end -o boards/stills`. Look at every still yourself, then show the user
    `boards/stills/contact-sheet.jpg` as an image, with a line for each number: the scene's name, its words, its facts.
-   This sheet is the board: skip the page and the `index.html` copies of `storyboard.md`.
-   After a note, change that scene alone and shoot all again; the other stills must stay the same.
+   This sheet is the board: leave out the page that `storyboard.md` describes.
+   After a note, change that scene and its lines in the plan, then shoot all again: `git status` must list no other still.
    **Stop: build nothing further without the user's yes.**
-4. **Draft with sound.** Add the sound and render the still scenes: `render --quality draft -o renders/draft.mp4`.
+4. **Draft with sound.** Read `sound.md`. Add the sound and render the still scenes: `render --quality draft -o renders/draft.mp4`.
    **Stop: the user judges the pace and says yes.**
-5. **Scenes.** Animate. Subagents can take scenes that share nothing but `lib/`; only you edit `lib/` and `index.html`.
-6. **Check.** Run `check --json` and `snapshot --review`. Give the sheets and `STORYBOARD.md`, not the code, to a
+5. **Scenes.** Read `motion.md` and animate. Subagents can take scenes that share nothing but `lib/`; only you edit `lib/` and `index.html`.
+6. **Check.** Read `review.md`. Run `check --json` and `snapshot --review`. Give the sheets and `STORYBOARD.md`, not the code, to a
    subagent that has seen neither this conversation nor the scenes. Ask what each frame says, what jumps at each cut and
    which `facts` do not match the picture. Fix what it finds.
 7. **Film.** Run `npm run update`. Open the sheet of numbered frames it prints and compare every value on it with the
@@ -51,7 +55,7 @@ Commit after each step. Add each choice of the user to `DECISIONS.md`: the date,
 - Every frame has a line `- facts:` with the source of each thing on screen: the file or command, and for an invented
   example the word "example", which the frame shows too.
 - A value that can go stale is printed by `./facts`. The scene declares the variable `fact_<name>` and shows it with
-  `data-var-text` or `getVariables()`. Never write such a value into a scene.
+  `data-var-text` or `getVariables()`. Never type such a value into a scene or into `index.html`.
 - Terminal text is copied from a real run. Leave out paths of this machine, session ids, keys and accounts.
 
 ## What keeps updates small

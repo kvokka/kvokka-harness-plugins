@@ -1,11 +1,10 @@
 """Bring a HyperFrames film up to date: render the scenes whose picture changed, take the rest from the last film.
 
-Usage: project-video [DIR]
-
-DIR holds the film's index.html (default: the current directory). The film is DIR/film.mp4, and DIR/film.lock.json
-says what each part of it was rendered from. On any failure the exit code is 1 and both stay as they were.
+The film is DIR/film.mp4, and DIR/film.lock.json says what each part of it was rendered from. On any failure the exit
+code is 1 and both stay as they were.
 """
 
+import argparse
 import fcntl
 import hashlib
 import html
@@ -286,10 +285,12 @@ def split(film, lock, work):
         ffmpeg("-i", film, "-map", "0:a", "-c", "copy", work / f"{lock['sound']}.mp4")
 
 
-def update(home):
+def update(home, facts_only):
     film, lock_file, work = home / "film.mp4", home / "film.lock.json", home / ".update"
     hyperframes = home / "node_modules/.bin/hyperframes"
     expect((home / "index.html").is_file(), f"{home} holds no index.html")
+    if facts_only:
+        return write_facts(home, read_facts(home))
     expect(hyperframes.exists(), f"HyperFrames is not installed: run npm ci in {home}")
     guard = os.open(home, os.O_RDONLY)
     try:
@@ -376,12 +377,16 @@ def update(home):
 
 def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
-    if len(sys.argv) > 2 or sys.argv[1:2] in (["-h"], ["--help"]):
-        sys.exit(__doc__)
+    parser = argparse.ArgumentParser(
+        prog="project-video", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("home", metavar="DIR", nargs="?", default=".", type=Path, help="holds the film's index.html")
+    parser.add_argument("--facts", action="store_true", help="only give the scenes their current facts, render nothing")
+    arguments = parser.parse_args()
     # HyperFrames sends no usage data, asks for no update and leaves no process behind.
     os.environ |= {"DO_NOT_TRACK": "1", "HYPERFRAMES_NO_UPDATE_CHECK": "1", "HYPERFRAMES_NO_WARM_CHECK": "1"}
     try:
-        update(Path(*sys.argv[1:]).resolve())
+        update(arguments.home.resolve(), arguments.facts)
     except (Failure, OSError, ValueError) as error:
         sys.exit(f"project-video: {error}")
 

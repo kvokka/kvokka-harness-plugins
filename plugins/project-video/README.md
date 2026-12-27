@@ -52,6 +52,8 @@ It
 4. joins them, adds one sound track for the whole film and checks the frame count, the stream parameters and the length;
 5. writes `film.mp4`, `film.lock.json` and a sheet of numbered frames.
 
+`npm run facts` does the first step alone, to look at the current values in a sketch or a preview.
+
 If anything fails, the exit code is 1 and the last film and its lock stay. That includes a `facts` script that fails or
 prints an empty value. The next run goes on from the scenes that this one had already rendered.
 

@@ -61,9 +61,9 @@ class Update(unittest.TestCase):
             text = re.sub(r"(-?[\d.]+)px", lambda size: f"{float(size[1]) / 6:g}px", path.read_text())
             text = re.sub(r'(-(?:width|height)=")(\d+)', lambda size: f"{size[1]}{int(size[2]) // 6}", text)
             text = re.sub(r"\b(width=)1920(, height=)1080", r"\g<1>320\g<2>180", text)
-            text = text.replace('data-fps="30"', 'data-fps="10"').replace('data-duration="4"', 'data-duration="1"')
-            text = text.replace('data-duration="8"', 'data-duration="2"')
-            text = text.replace("}, 3.45);", "}, 0.5);").replace("}, 3.4);", "}, 0.5);")
+            text = text.replace('data-fps="30"', 'data-fps="10"').replace('data-duration="5"', 'data-duration="1"')
+            text = text.replace('data-duration="10"', 'data-duration="2"')
+            text = text.replace("}, 4.45);", "}, 0.5);").replace("}, 4.4);", "}, 0.5);")
             path.write_text(text)
         cls.replace(cls.base, "compositions/name.html", '<p id="name-title"', f'{SOUND}\n    <p id="name-title"')
         (cls.base / "assets").mkdir()
@@ -75,8 +75,8 @@ class Update(unittest.TestCase):
         assert cls.rendered(first) == ["name", "size", "sound"], first.stdout
 
     @classmethod
-    def start(cls, home, path=""):
-        return run(cls.tmp / "bin/project-video", home, cwd="/", env={**cls.env, "PATH": f"{path}{os.environ['PATH']}"})
+    def start(cls, home, *options):
+        return run(cls.tmp / "bin/project-video", home, *options, cwd="/", env=cls.env)
 
     @staticmethod
     def write_data(home, **data):
@@ -107,9 +107,9 @@ class Update(unittest.TestCase):
         self.assertEqual(self.rendered(result), list(rendered), result.stdout)
         self.assertFalse((self.home / ".update").exists())
 
-    def refuse(self, message, path=""):
+    def refuse(self, message):
         before = self.film.read_bytes(), self.lock.read_bytes()
-        result = self.start(self.home, path)
+        result = self.start(self.home)
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn(message, result.stderr)
         self.assertEqual((self.film.read_bytes(), self.lock.read_bytes()), before)
@@ -140,6 +140,15 @@ class Update(unittest.TestCase):
         worst = min(float(line.split("psnr_avg:")[1].split()[0]) for line in scores.splitlines())
         self.assertEqual(len(scores.splitlines()), 25)
         self.assertGreater(worst, 40)
+
+    def test_facts_alone_fill_the_scenes_and_render_nothing(self):
+        self.write_data(self.home, name="it's <new>", files=27)
+        before = self.film.read_bytes(), self.lock.read_bytes()
+        result = self.start(self.home, "--facts")
+        self.assertEqual((result.returncode, result.stdout), (0, ""), result.stderr)
+        self.assertEqual((self.film.read_bytes(), self.lock.read_bytes()), before)
+        self.assertIn("""data-variable-values='{"fact_name": "it&#39;s &lt;new&gt;"}'""", (self.home / "index.html").read_text())
+        self.update("name", "size")
 
     def test_a_shared_colour_renders_every_scene(self):
         self.replace(self.home, "lib/film.css", "--ink: #221f52", "--ink: #1f5222")
