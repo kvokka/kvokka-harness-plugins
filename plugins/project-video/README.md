@@ -106,7 +106,7 @@ videos = true
 ```
 
 ```sh
-#!/bin/sh
+#!/usr/bin/env sh
 exec uvx --from "git+https://github.com/kvokka/kvokka-harness-plugins@COMMIT#subdirectory=plugins/project-video" project-site "$@"
 ```
 
