@@ -1,6 +1,6 @@
 ---
 name: project-video
-description: Plan a film about a project with the user, build it with HyperFrames and keep it current by rendering only the scenes that changed. Use when the user asks for a launch, demo or explainer film of a repository, for a change to such a film, or because its numbers are out of date.
+description: Plan a video about a project with the user, build it with HyperFrames and keep it current by rendering only the scenes that changed. Use when the user asks for a launch, demo or explainer video of a repository, for a change to it, or because its numbers are out of date.
 ---
 
 # Project video
