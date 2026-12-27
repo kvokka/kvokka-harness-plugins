@@ -143,6 +143,7 @@ class Update(unittest.TestCase):
 
     def test_facts_alone_fill_the_scenes_and_render_nothing(self):
         self.write_data(self.home, name="it's <new>", files=27)
+        self.replace(self.home, "index.html", "<body>", "<body><!-- one line\u2028for HTML -->")
         before = self.film.read_bytes(), self.lock.read_bytes()
         result = self.start(self.home, "--facts")
         self.assertEqual((result.returncode, result.stdout), (0, ""), result.stderr)
@@ -168,8 +169,9 @@ class Update(unittest.TestCase):
         ]:
             self.write_data(self.home, **data)
             self.refuse(message)
-        (self.home / "facts").write_text("#!/bin/sh\necho 'no network' >&2\nexit 3\n")
-        self.refuse("no network")
+        for script, message in [("echo oops", "must print one JSON object"), ("echo 'no network' >&2; exit 3", "no network")]:
+            (self.home / "facts").write_text(f"#!/bin/sh\n{script}\n")
+            self.refuse(message)
 
     def test_a_render_that_does_not_fit_is_refused(self):
         self.write_data(self.home, name="tiny", files=27, hidden=1)

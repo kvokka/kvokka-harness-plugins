@@ -79,7 +79,7 @@ class Page(HTMLParser):
         self.picture, self.sound, self.scripts, self.facts = [], [], [], []
         self.hosts = []  # a scene's attributes, the offset of its tag and the tag
         self.apart = None  # the sound or scene tag that is open now
-        self.lines = [0, *accumulate(map(len, text.splitlines(keepends=True)))]
+        self.lines = [0, *accumulate(len(line) + 1 for line in text.split("\n"))]
         self.feed(text)
         self.close()
 
@@ -126,8 +126,12 @@ def read_facts(home):
     """What the project's own script measured just now."""
     if not (home / "facts").exists():
         return {}
-    facts = json.loads(run(home / "facts", cwd=home))
-    expect(isinstance(facts, dict), "./facts must print one JSON object")
+    printed = run(home / "facts", cwd=home)
+    try:
+        facts = json.loads(printed)
+    except ValueError:
+        facts = None
+    expect(isinstance(facts, dict), f"./facts must print one JSON object, not:\n{printed[:400]}")
     for name, value in facts.items():
         expect(isinstance(value, (str, int, float)) and value != "", f"./facts has no value for {name}: {value!r}")
     return facts
