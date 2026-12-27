@@ -25,6 +25,8 @@ MISE = "v2026.12.16"
 FIELDS = {"name": str, "address": str, "videos": bool}
 FILM = {"title": str, "page": str, "poster": float}
 OUTPUT = "docs/.vitepress/dist"
+# The commit of this plugin, in docs/site.sh and in the package.json of each film.
+PIN = re.compile(r"@([0-9a-f]{40})#subdirectory=plugins/project-video")
 # Cloudflare builds either every branch or the production branch alone. A branch filter with other names is refused, so the
 # project turns the builds of pushes to other branches off and asks for a build of the preview branch with a deploy hook.
 PRODUCTION, PREVIEW = "main", "preview"
@@ -74,6 +76,9 @@ def registry(project):
             problems.append(f"{name}: {film['page']} doesn't show /videos/{name}.mp4")
         if not (folder / name / "index.html").is_file():
             problems.append(f"{name}: video/{name}/index.html is missing")
+        pins = [path for path in (project / "docs/site.sh", folder / name / "package.json") if path.is_file()]
+        if len({commit for path in pins for commit in PIN.findall(path.read_text())}) > 1:
+            problems.append(f"{name}: docs/site.sh and video/{name}/package.json name different commits of the plugin")
     problems += [f"{path.parent.name}: not in video/registry.toml" for path in folder.glob("*/index.html") if path.parent.name not in films]
     if problems:
         raise ValueError("\n".join(problems))
@@ -216,7 +221,7 @@ def request_preview():
     except urllib.error.HTTPError as error:
         reason = error.read(2000).decode(errors="replace").replace(hook.rsplit("/", 1)[-1], "...")
         raise ValueError(f"{commit} is on the branch {PREVIEW}, but the host refuses to build it: {reason}") from None
-    print(f"The host builds the preview of {commit}. The result appears as a check of that commit.")
+    print(f"The host builds the preview of {commit}. If the commit has an open pull request, the result appears among its checks.")
 
 
 def run(command):

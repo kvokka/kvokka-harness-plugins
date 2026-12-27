@@ -2,3 +2,5 @@ node_modules/
 .hyperframes/
 .update/
 renders/
+film.mp4
+film.lock.json

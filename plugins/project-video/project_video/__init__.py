@@ -31,6 +31,14 @@ STREAM = (
 ).split()
 BROWSER_VARIABLES = ["HYPERFRAMES_BROWSER_PATH", "PRODUCER_HEADLESS_SHELL_PATH", "PUPPETEER_EXECUTABLE_PATH"]
 SOUND_TAGS = {"audio", "hf-audio-group"}
+WORD = """<!doctype html>
+<body style="margin: 0; background: white">
+  <div data-composition-id="word" data-width="320" data-height="180" data-start="0" data-duration="1">
+    <p style="font: 40px sans-serif; color: black">Word</p>
+  </div>
+  <script>window.__timelines = { word: { duration: () => 1, seek() {}, pause() {}, time: () => 0, totalTime: () => 0 } };</script>
+</body>
+"""
 STILL_ROOT = re.compile(r"\s*window\.__timelines\[[^]]+\]\s*=\s*gsap\.timeline\(\{\s*paused:\s*true\s*\}\);?\s*")
 
 
@@ -276,6 +284,19 @@ def plan(home, hyperframes):
     return fps, parts, digest([tools, total, times, tags, sources.state(sources.named(tags)), fades])
 
 
+def expect_text(hyperframes, work):
+    """Without a system font the browser leaves out all text, also in the fonts of the film, and the render succeeds.
+
+    HyperFrames looks for this with fc-list alone, and a build machine may have no such program."""
+    page = work / "word"
+    page.mkdir(exist_ok=True)
+    (page / "index.html").write_text(WORD)
+    run(hyperframes, "snapshot", page, "--at", 0, "--no-end", "-o", page, timeout=120)
+    darkest = "format=gray,signalstats,metadata=print:key=lavfi.signalstats.YMIN:file=-"
+    said = run("ffmpeg", "-v", "error", "-i", page / "frame-00-at-0s.png", "-vf", darkest, "-f", "null", "-")
+    expect(int(said.split("YMIN=")[1]) < 128, "The browser draws no text, so the film would have none. Install a font on this system")
+
+
 def probe(file, kind):
     streams = run("ffprobe", *"-v error -count_packets -show_data_hash sha256 -show_streams -of json".split(), file)
     return next((stream for stream in json.loads(streams)["streams"] if stream["codec_type"] == kind), {})
@@ -325,6 +346,7 @@ def update(home, facts_only):
     else:
         work.mkdir(exist_ok=True)
         print("no last film that film.lock.json describes: every part is rendered")
+    expect_text(hyperframes, work)
 
     def piece(name, key, kind, arguments, check):
         """The part's own file. It gets its name only after the check, so an interrupted update can go on from it."""

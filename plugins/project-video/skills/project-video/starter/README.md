@@ -35,6 +35,6 @@ of HyperFrames. An agent that does not have them stops here and gives the user t
 | `compositions/` | one file for each scene |
 | `lib/`, `assets/` | what scenes share; pictures and sound |
 | `package.json`, `package-lock.json` | the release of HyperFrames and the commit of the update tool |
-| `film.lock.json` | what each part of `film.mp4` was rendered from |
 
-Commit all of it. Where `film.mp4` is kept: not decided yet.
+Commit all of it. The update also writes `film.mp4` and `film.lock.json`, which says what each part of the film was
+rendered from. Git ignores both: the build of the documentation site makes them, and the site keeps them.
