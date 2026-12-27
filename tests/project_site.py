@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 
@@ -162,6 +162,45 @@ class Build(unittest.TestCase):
                 config = json.loads(self.seen.with_name("seen.config").read_text())
                 self.assertEqual([config["name"], config["assets"]["directory"]], ["shop", str(self.project / "docs/.vitepress/dist")])
                 self.assertTrue(Path(config["main"]).is_file())
+
+    def test_a_preview_is_built_when_somebody_asks(self):
+        asked = []
+
+        class Hook(BaseHTTPRequestHandler):
+            def do_POST(hook):
+                pushed = git("--git-dir", self.base / "origin.git", "rev-parse", "preview")
+                asked.append((hook.path, pushed))
+                hook.send_response(400 if "refuse" in hook.path else 200)
+                hook.end_headers()
+                hook.wfile.write(f"previews are off for {hook.path}".encode())
+
+            def log_message(self, *_):
+                pass
+
+        def git(*arguments):
+            command = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *map(str, arguments)]
+            env = os.environ | {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+            return subprocess.run(command, cwd=self.project, env=env, check=True, text=True, capture_output=True).stdout.strip()
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Hook)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        Thread(target=server.serve_forever, daemon=True).start()
+        address = f"http://127.0.0.1:{server.server_port}"
+        self.write("project/page.md", "one")
+        git("init", "-q", "--bare", self.base / "origin.git")
+        for command in (("init", "-q"), ("remote", "add", "origin", self.base / "origin.git"), ("add", "page.md"), ("commit", "-qm", "one")):
+            git(*command)
+        for hook in ({}, {"DOCS_PREVIEW_HOOK": "https://example.com/synthetic-hook"}):
+            self.assertIn("set DOCS_PREVIEW_HOOK", self.site("request", status=1, branch=None, **hook))
+        self.assertEqual((asked, git("ls-remote", "origin")), ([], ""))
+        self.assertIn(git("rev-parse", "--short", "HEAD"), self.site("request", branch=None, DOCS_PREVIEW_HOOK=f"{address}/synthetic-hook"))
+        # The next preview replaces this one, also when its commit doesn't build on it.
+        git("commit", "-q", "--amend", "-m", "two")
+        said = self.site("request", status=1, branch=None, DOCS_PREVIEW_HOOK=f"{address}/synthetic-refuse")
+        self.assertIn("previews are off", said)
+        self.assertEqual([path for path, _ in asked], ["/synthetic-hook", "/synthetic-refuse"])
+        self.assertEqual(asked[1][1], git("rev-parse", "HEAD"))
 
     def test_other_branches_do_nothing(self):
         for command in ("build", "preview"):
