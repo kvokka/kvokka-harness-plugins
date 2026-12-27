@@ -13,6 +13,15 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 - The hook `agent-mail-reservations` (agent-mail 0.2.0); its output shows on a passing commit too.
 
+## project-video
+
+### 0.1.0
+
+- Plan a film about a project with the user: three storylines, a sheet of numbered sketches, a draft with sound. HyperFrames
+  v0.10.79 renders it, and its skills are a dependency.
+- Update a film with one command that a project pins to a commit. It renders only the scenes whose picture changed, takes
+  the rest from the last film without encoding again, and keeps the last film when anything fails.
+
 ## session-hold
 
 ### 0.1.0

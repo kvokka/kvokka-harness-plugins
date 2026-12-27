@@ -1,0 +1,31 @@
+<template>
+  <style>
+    #size-count {
+      position: absolute;
+      left: 160px;
+      top: 200px;
+      font-size: 400px;
+      line-height: 1;
+      letter-spacing: -0.05em;
+    }
+  </style>
+  <div
+    id="root"
+    class="scene"
+    data-composition-id="size"
+    data-composition-variables='[{"id":"fact_files","type":"number","label":"Files in the repository","default":0}]'
+    data-width="1920"
+    data-height="1080"
+  >
+    <div id="size-sheet"></div>
+    <p id="size-count" data-var-text="fact_files">0</p>
+    <p id="size-title" class="title">files, counted for this render</p>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    sheet(document.querySelector("#size-sheet"), "small");
+    tl.fromTo("#size-count", { clipPath: "inset(100% -10% 0 0)" }, { clipPath: "inset(0% -10% 0 0)", duration: 0.6, ease: "power3.out" }, 0.1);
+    tl.fromTo("#size-title", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.5);
+    window.__timelines["size"] = tl;
+  </script>
+</template>

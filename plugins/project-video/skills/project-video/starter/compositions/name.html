@@ -1,0 +1,32 @@
+<template>
+  <style>
+    #name-text {
+      position: absolute;
+      left: 240px;
+      top: 300px;
+      font-size: 160px;
+      letter-spacing: -0.03em;
+    }
+  </style>
+  <div
+    id="root"
+    class="scene"
+    data-composition-id="name"
+    data-composition-variables='[{"id":"fact_name","type":"string","label":"Name of the project","default":"?"}]'
+    data-width="1920"
+    data-height="1080"
+  >
+    <div id="name-sheet"></div>
+    <p id="name-text" data-var-text="fact_name">?</p>
+    <p id="name-title" class="title">One command, one film</p>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#name-text", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.7, ease: "power3.out" }, 0);
+    tl.fromTo("#name-title", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.4);
+    // The exit: retime it together with the scene's data-duration in index.html.
+    tl.to("#name-text, #name-title", { opacity: 0, duration: 0.2 }, 3.4);
+    moveSheet(tl, document.querySelector("#name-sheet"), "large", "small", { duration: 0.5, ease: "power3.inOut" }, 3.45);
+    window.__timelines["name"] = tl;
+  </script>
+</template>

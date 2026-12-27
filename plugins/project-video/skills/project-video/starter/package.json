@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "hyperframes": "DO_NOT_TRACK=1 HYPERFRAMES_NO_UPDATE_CHECK=1 HYPERFRAMES_NO_WARM_CHECK=1 hyperframes",
+    "update": "uvx --from \"git+https://github.com/kvokka/kvokka-harness-plugins@COMMIT#subdirectory=plugins/project-video\" project-video"
+  },
+  "dependencies": {
+    "@fontsource/inter": "6.0.1",
+    "gsap": "3.15.0",
+    "hyperframes": "0.10.79"
+  }
+}

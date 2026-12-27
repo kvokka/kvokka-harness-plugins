@@ -17,6 +17,7 @@ marketplace and enable the ones a session needs. They also run under
 | [grill-me-gently](plugins/grill-me-gently/README.md) | the grill-me interview with each round as a decision-form |
 | [writer-guard](plugins/writer-guard/README.md) | projects can reserve direct edits to public documentation for the writer subagent |
 | [session-hold](plugins/session-hold/README.md) | a watcher outside the session leaves it a note, or holds it to commands that list and delete files |
+| [project-video](plugins/project-video/README.md) | plan a film about a project with the agent; an update renders only the scenes that changed |
 | [warm-worktrees](plugins/warm-worktrees/README.md) | a Claude subagent's worktree goes beside T3's, with a copy-on-write clone of the cargo build |
 
 Each plugin's README says what the host needs and which environment variables it reads. The versions are in
@@ -31,6 +32,7 @@ a tool fails and names the command.
 |---|---|---|
 | `uv`, Git, Chromium | [before-after](plugins/before-after/README.md#setup) | `mise use -g uv`, system Git and the skill's browser setup |
 | Node.js, T3 Code | user-report | `mise use -g node@24` and the [T3 CLI](https://github.com/pingdotgg/t3code) |
+| Node.js, `uv`, FFmpeg | [project-video](plugins/project-video/README.md#install) | `mise use -g node@24 uv ffmpeg` |
 | `jq` | context-budget, shell-tools, warm-worktrees, gate-guard | `mise use -g jq` |
 | `dcg` | dcg | `mise use -g github:Dicklesworthstone/destructive_command_guard` |
 | `rg` | shell-tools | `mise use -g ripgrep` |
