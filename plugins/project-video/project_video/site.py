@@ -1,7 +1,8 @@
 """Build a project's documentation site with its films and publish it.
 
-It runs at the root of the project and reads docs/site.toml. Cloudflare runs build, then deploy or preview. On GitHub
-Pages a workflow runs build and publishes the files. On any failure the exit code is 1 and readers keep the last site.
+It runs at the root of the project and reads docs/site.toml. Cloudflare runs build, then deploy or preview, and request
+asks it for a preview of the current commit. On GitHub Pages a workflow runs build and publishes the files. On any failure
+the exit code is 1 and readers keep the last site.
 """
 
 import argparse
@@ -15,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -23,8 +25,11 @@ MISE = "v2026.12.16"
 FIELDS = {"name": str, "address": str, "videos": bool}
 FILM = {"title": str, "page": str, "poster": float}
 OUTPUT = "docs/.vitepress/dist"
-# Cloudflare builds either every branch or the production branch alone, so the tool leaves the others out.
+# Cloudflare builds either every branch or the production branch alone. A branch filter with other names is refused, so the
+# project turns the builds of pushes to other branches off and asks for a build of the preview branch with a deploy hook.
 PRODUCTION, PREVIEW = "main", "preview"
+HOOK = "DOCS_PREVIEW_HOOK"
+HOOKS = "https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/"
 # https://developers.cloudflare.com/workers/platform/limits/#static-assets
 LARGEST = 25 * 1024 * 1024
 # The features of the Workers runtime from this day.
@@ -198,7 +203,25 @@ def publish(project, site, work, *command):
         call(wrangler, *command, "--config", config, cwd=project, env=os.environ | {"WRANGLER_SEND_METRICS": "false"}, timeout=600)
 
 
+def request_preview():
+    """Ask the host for a preview of the current commit. The address of the hook works like a password, so no output has it."""
+    hook = os.environ.get(HOOK, "")
+    if not hook.startswith((HOOKS, "http://127.0.0.1:")):
+        raise ValueError(f"set {HOOK} to the address of the deploy hook for the branch {PREVIEW}. It starts with {HOOKS}")
+    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], check=True, text=True, stdout=subprocess.PIPE).stdout.strip()
+    call("git", "push", "--quiet", "--force", "origin", f"HEAD:refs/heads/{PREVIEW}")
+    try:
+        with urllib.request.urlopen(urllib.request.Request(hook, method="POST"), timeout=60):
+            pass
+    except urllib.error.HTTPError as error:
+        reason = error.read(2000).decode(errors="replace").replace(hook.rsplit("/", 1)[-1], "...")
+        raise ValueError(f"{commit} is on the branch {PREVIEW}, but the host refuses to build it: {reason}") from None
+    print(f"The host builds the preview of {commit}. The result appears as a check of that commit.")
+
+
 def run(command):
+    if command == "request":
+        return request_preview()
     project = Path.cwd()
     site, token = settings(project), access()
     branch = os.environ.get("WORKERS_CI_BRANCH")
@@ -224,7 +247,7 @@ def run(command):
 
 def main():
     parser = argparse.ArgumentParser(prog="project-site", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["build", "deploy", "preview", "videos", "pages"])
+    parser.add_argument("command", choices=["build", "deploy", "preview", "request", "videos", "pages"])
     command = parser.parse_args().command
     try:
         run(command)

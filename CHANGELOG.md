@@ -15,6 +15,13 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## project-video
 
+### 0.3.0
+
+- Ask Cloudflare for a preview of the current commit with `docs/site.sh request`. The steps for Cloudflare now keep pushes to
+  other branches from using up the build minutes, and close a private site before its first build.
+- Take the project's name in a new film from the heading of `README.md`. On a build machine the film showed the name of the
+  checkout's directory.
+
 ### 0.2.1
 
 - Build a site on Cloudflare without the tools that its image asks for in its home and its variables. One of them failed the

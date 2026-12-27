@@ -77,7 +77,7 @@ the scene, their words. `index.html` decides how long a scene is; the storyboard
 
 ## Pace
 
-These hold HyperFrames' own minimums too, so use only these:
+Use these. `check` still warns of a title that stands still for more than 3 seconds; `data-hold` on it says that you mean it:
 
 - a title: at most 2 lines of 36 characters, on screen for words ÷ 3 + 1 seconds and never under 4;
 - text to be read: 40 px or more, monospaced 28 px, at 1080p;

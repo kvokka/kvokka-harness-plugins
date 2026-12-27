@@ -96,6 +96,7 @@ The project keeps its settings, the plugin keeps everything else.
 | `docs/site.toml` | the site: `name`, `address`, and `videos = true` or `false` |
 | `docs/site.sh` | the command below, with the commit of this repository that builds the site |
 | `docs/package.json` | a `build` script that reads the address from `DOCS_URL` and writes to `docs/.vitepress/dist` |
+| `mise.toml` | Node.js and uv under `[tools]`, and what `facts` runs |
 | `video/registry.toml` | the films, if `videos` is `true` |
 
 ```toml
@@ -120,6 +121,9 @@ poster = 3.0 # the second that the page shows before playback, saved as /videos/
 
 Keep `film.mp4`, `film.lock.json` and `docs/public/videos/` out of Git.
 
+VitePress stops at a film that is not built yet. Set `vue: { template: { transformAssetUrls: { includeAbsolute: false } } }` in
+its configuration, and `docs/site.sh pages` works without the films.
+
 ### Commands
 
 | Command | Effect |
@@ -127,6 +131,7 @@ Keep `film.mp4`, `film.lock.json` and `docs/public/videos/` out of Git.
 | `docs/site.sh build` | the films, then the pages |
 | `docs/site.sh videos`, `docs/site.sh pages` | one of the two |
 | `docs/site.sh deploy`, `docs/site.sh preview` | publish the built files on Cloudflare |
+| `docs/site.sh request` | ask Cloudflare for a [preview](#preview-on-request) of the current commit |
 
 On the host the build brings its own FFmpeg and browser and installs the tools of the project's `mise.toml`. On your machine
 it does so if [mise](https://mise.jdx.dev/) is there; without it, have Node.js and FFmpeg on `PATH`. A film built on your
@@ -136,33 +141,60 @@ A film larger than 25 MiB fails the build, because Cloudflare refuses it.
 
 ### On Cloudflare
 
-Create a Worker from the repository under **Workers & Pages**. Turn on preview builds, and **Protect with Cloudflare Access**
-for **All traffic** if the site is not for everyone. Then, under **Settings > Build**:
+Each push to `main` builds the site and publishes it. Pushes to other branches build nothing, so they do not use up the
+build minutes of the account. A [preview](#preview-on-request) is built when somebody asks for it.
 
-| Setting | Value |
-|---|---|
-| Production branch | `main` |
-| Build command | `./docs/site.sh build` |
-| Deploy command | `./docs/site.sh deploy` |
-| Preview command | `./docs/site.sh preview` |
-| Root directory | empty |
-| Build variable `SKIP_DEPENDENCY_INSTALL` | `1` |
+1. In `docs/site.toml`, `name` is the name of the Worker and `address` is `https://<name>.<subdomain>.workers.dev`. The
+   dashboard shows the subdomain of the account under **Workers & Pages > Your subdomain**. If the site is not for
+   everyone, write `address = "closed first"` for now. The build refuses it, so nothing is public before step 3.
+2. Create a Worker with that name from the repository under **Workers & Pages**. Fill in these fields before **Save and
+   Deploy**, because that button starts the first build:
 
-`main` goes to the address of the site and `preview` to the same address with `preview-` in front. Other branches build
-nothing.
+   | Setting | Value |
+   |---|---|
+   | Production branch | `main` |
+   | Preview builds | off |
+   | Build command | `./docs/site.sh build` |
+   | Deploy command | `./docs/site.sh deploy` |
+   | Root directory | empty |
+   | Build variable `SKIP_DEPENDENCY_INSTALL` | `1` |
+
+3. If the site is not for everyone, turn on **Protect with Cloudflare Access** for **All traffic** in the settings of the
+   Worker. The build then needs a service token to take the last films from the site:
+   1. In Zero Trust, create one under **Access controls > Service credentials > Service Tokens**.
+   2. Under **Access controls > Applications**, open the site and select **Policies > Create new policy**. Give it the
+      action **Service Auth** and an **Include** rule with the selector **Service Token** and the token as its value. Save
+      the policy, add it to the application and save that too.
+   3. Under **Settings > Build** of the Worker, add the build secrets `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`
+      with the two values of the token.
+4. Write the real address into `docs/site.toml` and push it to `main`.
+5. Open the address in a private window. A closed site asks you to sign in.
+
+If the site refuses the token, for one because it expired, the build fails and says so. Readers keep the last site.
 
 A small worker answers for `/videos/*.mp4`: Cloudflare does not send static files in parts, and Safari plays only those.
 Each part counts as a request to the worker.
 
-Behind Access, the build needs a service token to take the last films from the site:
+#### Preview on request
 
-1. In Zero Trust, create one under **Access controls > Service credentials > Service Tokens**.
-2. Under **Access controls > Applications**, open the site and select **Policies > Create new policy**. Give it the action
-   **Service Auth** and an **Include** rule with the selector **Service Token** and the token as its value. Save the policy,
-   add it to the application and save that too.
-3. Add the build secrets `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` with the two values of the token.
+`docs/site.sh request` puts the current commit on the branch `preview` and asks Cloudflare to build it. The result appears
+at the address of the site with `preview-` in front and as a check of the commit, so also in its pull request. Each preview
+replaces the last one.
 
-If the site refuses the token, for one because it expired, the build fails and says so. Readers keep the last site.
+1. Under **Settings > Build**, turn on preview builds with the preview command `./docs/site.sh preview`. Give them the same
+   build variable and secrets.
+2. Cloudflare now builds every branch, and it accepts no list of branches. Give the preview builds a path that no push
+   changes. The token needs the permission **Workers Builds Configuration: Edit**, and `tag` in the answer of
+   `/accounts/<account>/workers/scripts` is the tag of the Worker.
+
+   ```sh
+   printf 'Authorization: Bearer %s' "$CLOUDFLARE_API_TOKEN" | curl -fsS -X PATCH -H @- -H "Content-Type: application/json" \
+     --data '{"previews_base_config": {"path_includes": ["built-on-request"]}}' \
+     "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/builds/workers/$WORKER_TAG"
+   ```
+
+3. Under **Settings > Build > Deploy Hooks**, create a hook for the branch `preview`. Whoever has its address can start
+   builds, so keep it with the secrets of the project. `docs/site.sh request` reads it from `DOCS_PREVIEW_HOOK`.
 
 ### On GitHub Pages
 
