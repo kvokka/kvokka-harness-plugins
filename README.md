@@ -16,6 +16,7 @@ marketplace and enable the ones a session needs. They also run under
 | [decision-form](plugins/decision-form/README.md) | a form in clients that render MCP Apps. Each row shows a recommended answer and opens to the question, context and options |
 | [grill-me-gently](plugins/grill-me-gently/README.md) | the grill-me interview with each round as a decision-form |
 | [writer-guard](plugins/writer-guard/README.md) | projects can reserve direct edits to public documentation for the writer subagent |
+| [session-hold](plugins/session-hold/README.md) | a watcher outside the session leaves it a note, or holds it to commands that list and delete files |
 | [warm-worktrees](plugins/warm-worktrees/README.md) | a Claude subagent's worktree goes beside T3's, with a copy-on-write clone of the cargo build |
 
 Each plugin's README says what the host needs and which environment variables it reads. The versions are in
@@ -35,7 +36,7 @@ a tool fails and names the command.
 | `rg` | shell-tools | `mise use -g ripgrep` |
 | `ast-grep` | shell-tools | `mise use -g ast-grep` |
 | `toon` | shell-tools | `mise use -g github:Dicklesworthstone/toon_rust` |
-| `python3` | writer-guard, decision-form | `mise use -g python` |
+| `python3` | writer-guard, decision-form, session-hold | `mise use -g python` |
 | `git` | context-budget, warm-worktrees, gate-guard | the system's package manager (mise has no `git`) |
 
 ## Install

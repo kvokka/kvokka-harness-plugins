@@ -13,6 +13,13 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 - The hook `agent-mail-reservations` (agent-mail 0.2.0); its output shows on a passing commit too.
 
+## session-hold
+
+### 0.1.0
+
+- Show a session the note a watcher left it, once. While the watcher holds a session, refuse its shell commands that do
+  more than list or delete files.
+
 ## user-report
 
 ### 0.7.1
