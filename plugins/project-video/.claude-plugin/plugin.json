@@ -1,6 +1,6 @@
 {
   "name": "project-video",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Plan a film about a project with an agent, build it with HyperFrames and keep it current: an update renders only the scenes that changed.",
   "author": {
     "name": "kvokka"

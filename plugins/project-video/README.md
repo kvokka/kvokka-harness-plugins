@@ -67,12 +67,12 @@ prints an empty value. The next run goes on from the scenes that this one had al
 
 ### In CI
 
-Commit `film.lock.json`. The job needs Node.js, uv and FFmpeg, and
+A project with a documentation site leaves this to [the site's build](#publish-films-with-the-documentation-site). In a job of
+your own,
 
-1. puts the last published `film.mp4` in place. Without it every scene is rendered;
-2. runs `npm ci` and `npm run update` in the film's directory;
-3. publishes `film.mp4` and commits `film.lock.json` and `index.html`, if they changed. The next run reuses only a film that
-   the committed lock describes.
+1. put the last published `film.mp4` and its `film.lock.json` in place. Without them every scene is rendered;
+2. run `npm ci` and `npm run update` in the film's directory;
+3. publish both files. The next run reuses only a film that its lock describes.
 
 Render the film always in one place: another browser or FFmpeg can draw another picture, so there every scene is rendered
 again.
@@ -82,6 +82,105 @@ again.
 - Scenes start and end on whole frames.
 - A file that no scene names in full, such as `frame-${i}.png`, counts for every scene.
 - If `index.html` has a script of its own beyond the empty timeline, a scene that moves in time is rendered again.
+
+## Publish films with the documentation site
+
+`project-site` builds a project's documentation site together with its films and publishes it on Cloudflare or GitHub
+Pages. The rendered films stay out of the repository: the site is their home, and each build takes the last ones from there.
+The project keeps its settings, the plugin keeps everything else.
+
+### What the project adds
+
+| File | What it holds |
+|---|---|
+| `docs/site.toml` | the site: `name`, `address`, and `videos = true` or `false` |
+| `docs/site.sh` | the command below, with the commit of this repository that builds the site |
+| `docs/package.json` | a `build` script that reads the address from `DOCS_URL` and writes to `docs/.vitepress/dist` |
+| `video/registry.toml` | the films, if `videos` is `true` |
+
+```toml
+# docs/site.toml
+name = "shop"
+address = "https://shop.example.workers.dev"
+videos = true
+```
+
+```sh
+#!/bin/sh
+exec uvx --from "git+https://github.com/kvokka/kvokka-harness-plugins@COMMIT#subdirectory=plugins/project-video" project-site "$@"
+```
+
+```toml
+# video/registry.toml: each table is a film in video/<name>/, published as /videos/<name>.mp4
+[introduction]
+title = "What the project does"
+page = "docs/introduction.md" # shows /videos/introduction.mp4
+poster = 3.0 # the second that the page shows before playback, saved as /videos/introduction.jpg
+```
+
+Keep `film.mp4`, `film.lock.json` and `docs/public/videos/` out of Git.
+
+### Commands
+
+| Command | Effect |
+|---|---|
+| `docs/site.sh build` | the films, then the pages |
+| `docs/site.sh videos`, `docs/site.sh pages` | one of the two |
+| `docs/site.sh deploy`, `docs/site.sh preview` | publish the built files on Cloudflare |
+
+On the host the build brings its own FFmpeg and browser and installs the tools of the project's `mise.toml`. On your machine
+it does so if [mise](https://mise.jdx.dev/) is there; without it, have Node.js and FFmpeg on `PATH`. A film built on your
+machine starts from your own last one, not from the published one.
+
+A film larger than 25 MiB fails the build, because Cloudflare refuses it.
+
+### On Cloudflare
+
+Create a Worker from the repository under **Workers & Pages**. Turn on preview builds, and **Protect with Cloudflare Access**
+for **All traffic** if the site is not for everyone. Then, under **Settings > Build**:
+
+| Setting | Value |
+|---|---|
+| Production branch | `main` |
+| Build command | `./docs/site.sh build` |
+| Deploy command | `./docs/site.sh deploy` |
+| Preview command | `./docs/site.sh preview` |
+| Root directory | empty |
+| Build variable `SKIP_DEPENDENCY_INSTALL` | `1` |
+
+`main` goes to the address of the site and `preview` to the same address with `preview-` in front. Other branches build
+nothing.
+
+Behind Access, the build needs a service token to take the last films from the site:
+
+1. In Zero Trust, create one under **Access controls > Service credentials > Service Tokens**.
+2. Under **Access controls > Applications**, open the site and select **Policies > Create new policy**. Give it the action
+   **Service Auth** and an **Include** rule with the selector **Service Token** and the token as its value. Save the policy,
+   add it to the application and save that too.
+3. Add the build secrets `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` with the two values of the token.
+
+If the site refuses the token, for one because it expired, the build fails and says so. Readers keep the last site.
+
+### On GitHub Pages
+
+Select **GitHub Actions** as the source under **Settings > Pages** and add a workflow:
+
+```yaml
+name: docs-site
+on:
+  push:
+    branches: [main]
+jobs:
+  site:
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: kvokka/kvokka-harness-plugins/.github/workflows/docs-site.yml@COMMIT
+```
+
+A project without a domain of its own is served under `/<repository>/`. Then end `address` with that path and set the `base`
+of the site to it.
 
 ## HyperFrames
 

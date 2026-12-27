@@ -1,0 +1,37 @@
+# Builds a project's documentation site with its films and publishes it on GitHub Pages. The project calls it from its own
+# workflow, see plugins/project-video/README.md. The project's docs/site.sh says which commit of the tool builds.
+name: docs-site
+on:
+  workflow_call:
+permissions: {}
+concurrency:
+  group: docs-site
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: ./docs/site.sh build
+      - uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: docs/.vitepress/dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5.0.1
