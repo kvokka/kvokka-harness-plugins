@@ -54,6 +54,11 @@
       "name": "grill-me-gently",
       "source": "./plugins/grill-me-gently",
       "description": "A relentless interview about a plan, each round a form of recommended answers: the grill-me skill on decision-form."
+    },
+    {
+      "name": "session-hold",
+      "source": "./plugins/session-hold",
+      "description": "A watcher outside the session leaves it a note, or holds it: until released, its shell commands may only list and delete files."
     }
   ]
 }

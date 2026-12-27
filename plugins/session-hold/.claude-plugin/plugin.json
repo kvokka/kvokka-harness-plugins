@@ -1,0 +1,7 @@
+{
+  "name": "session-hold",
+  "version": "0.1.0",
+  "description": "A watcher outside the session leaves it a note, or holds it: until released, its shell commands may only list and delete files.",
+  "author": { "name": "kvokka" },
+  "license": "MIT"
+}
