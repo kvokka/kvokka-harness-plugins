@@ -34,6 +34,8 @@ case "$*" in
     echo "$DOCS_URL" > .vitepress/dist/index.html ;;
 esac
 """
+# It says where the search for configuration files has to stop.
+MISE = '#!/bin/sh\n[ "$3" = bin-paths ] || echo "$2 $MISE_CEILING_PATHS ${MISE_GLOBAL_CONFIG_FILE##*.} ${MISE_HUGO_VERSION:-none}" >> "$SEEN.mise"\n'
 FFMPEG = '#!/bin/sh\nfor last; do :; done\necho frame > "$last"\n'
 
 
@@ -60,7 +62,7 @@ class Build(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.base = Path(temp.name).resolve()
         self.project, self.public = self.base / "project", self.base / "site"
-        for name, script in (("npm", NPM), ("ffmpeg", FFMPEG), ("mise", "#!/bin/sh\n")):
+        for name, script in (("npm", NPM), ("ffmpeg", FFMPEG), ("mise", MISE)):
             self.write(f"bin/{name}", script)
             (self.base / "bin" / name).chmod(0o755)
         self.public.mkdir()
@@ -140,6 +142,11 @@ class Build(unittest.TestCase):
                 self.assertIn("Set CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET", self.site(status=1, **token))
                 self.assertFalse(self.seen.exists())
         self.assertIn("set both", self.site(status=1, CF_ACCESS_CLIENT_ID="synthetic-id"))
+
+    def test_the_tools_of_the_host_stay_out(self):
+        self.site("pages", MISE_HUGO_VERSION="0.1")
+        folder, ceiling, *rest = self.seen.with_name("seen.mise").read_text().split()
+        self.assertEqual([folder, ceiling.split(":")[0], *rest], [str(self.project), str(self.project.parent), "toml", "none"])
 
     def test_a_failed_update_leaves_nothing_to_publish(self):
         self.site(status=1, FAIL="1")

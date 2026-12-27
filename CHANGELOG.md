@@ -15,6 +15,11 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## project-video
 
+### 0.2.1
+
+- Build a site on Cloudflare without the tools that its image asks for in its home and its variables. One of them failed the
+  build.
+
 ### 0.2.0
 
 - Build a project's documentation site with its films and publish it on Cloudflare or GitHub Pages. The site keeps the

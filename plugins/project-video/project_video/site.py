@@ -95,6 +95,11 @@ def bring_tools(project, on_host, films):
         os.environ["PATH"] = f"{local}{os.pathsep}{os.environ['PATH']}"
     if shutil.which("mise"):
         os.environ["MISE_TRUSTED_CONFIG_PATHS"] = f"{project}{os.pathsep}{work}"
+        if on_host:  # the image of the host asks for tools of its own: in its home above the project and in variables
+            for name in [name for name in os.environ if re.fullmatch(r"MISE_\w+_VERSION", name)]:
+                del os.environ[name]
+            os.environ["MISE_CEILING_PATHS"] = f"{project.parent}{os.pathsep}{work.parent}"
+            os.environ["MISE_GLOBAL_CONFIG_FILE"] = str(work / "no-global-tools.toml")
         paths = []
         for folder in (project, work) if films else (project,):
             call("mise", "-C", folder, "install", timeout=600)
