@@ -161,6 +161,7 @@ class Build(unittest.TestCase):
                 self.assertIn(f"synthetic-api {arguments} --config", self.seen.with_name("seen.wrangler").read_text())
                 config = json.loads(self.seen.with_name("seen.config").read_text())
                 self.assertEqual([config["name"], config["assets"]["directory"]], ["shop", str(self.project / "docs/.vitepress/dist")])
+                self.assertTrue(Path(config["main"]).is_file())
 
     def test_other_branches_do_nothing(self):
         for command in ("build", "preview"):
@@ -189,6 +190,23 @@ class Build(unittest.TestCase):
         self.write("project/video/registry.toml", FILM + "sound = true\n")
         self.assertIn("[introduction] must hold title", self.site(status=1))
         self.assertFalse(self.seen.exists())
+
+
+class Worker(unittest.TestCase):
+    def test_a_film_comes_whole_or_in_the_asked_part(self):
+        script = """
+          const { default: worker } = await import(process.argv[1]);
+          const env = { ASSETS: { fetch: async () => new Response("0123456789", { headers: { "Content-Type": "video/mp4" } }) } };
+          for (const range of [null, "bytes=0-1", "bytes=4-", "bytes=-3", "bytes=8-99", "bytes=10-", "bytes=-", "lines=1-2"]) {
+            const answer = await worker.fetch(new Request("https://docs.example.com/videos/a.mp4", { headers: range ? { Range: range } : {} }), env);
+            console.log(answer.status, answer.headers.get("Content-Range"), await answer.text());
+          }"""
+        worker = PLUGIN / "project_video/host/worker.js"
+        said = subprocess.run(["node", "--input-type=module", "-e", script, worker], capture_output=True, text=True, timeout=20)
+        self.assertEqual(said.stdout.splitlines(), [
+            "200 null 0123456789", "206 bytes 0-1/10 01", "206 bytes 4-9/10 456789", "206 bytes 7-9/10 789", "206 bytes 8-9/10 89",
+            "416 bytes */10 ", "200 null 0123456789", "200 null 0123456789",
+        ], said.stderr)
 
 
 if __name__ == "__main__":

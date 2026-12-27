@@ -20,6 +20,8 @@ Each plugin has its own version; its section lists its releases, newest first.
 - Build a site on Cloudflare without the tools that its image asks for in its home and its variables. One of them failed the
   build.
 - Publish a site in time zones where it is still yesterday.
+- Play films in Safari: a small worker sends the parts of a film that the browser asks for.
+- Turn on the addresses of the site and of its preview with the deployment.
 
 ### 0.2.0
 
