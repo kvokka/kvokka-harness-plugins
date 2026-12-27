@@ -34,6 +34,8 @@ case "$*" in
     echo "$DOCS_URL" > .vitepress/dist/index.html ;;
 esac
 """
+# It says where the search for configuration files has to stop.
+MISE = '#!/bin/sh\n[ "$3" = bin-paths ] || echo "$2 $MISE_CEILING_PATHS ${MISE_GLOBAL_CONFIG_FILE##*.} ${MISE_HUGO_VERSION:-none}" >> "$SEEN.mise"\n'
 FFMPEG = '#!/bin/sh\nfor last; do :; done\necho frame > "$last"\n'
 
 
@@ -60,7 +62,7 @@ class Build(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.base = Path(temp.name).resolve()
         self.project, self.public = self.base / "project", self.base / "site"
-        for name, script in (("npm", NPM), ("ffmpeg", FFMPEG), ("mise", "#!/bin/sh\n")):
+        for name, script in (("npm", NPM), ("ffmpeg", FFMPEG), ("mise", MISE)):
             self.write(f"bin/{name}", script)
             (self.base / "bin" / name).chmod(0o755)
         self.public.mkdir()
@@ -141,6 +143,11 @@ class Build(unittest.TestCase):
                 self.assertFalse(self.seen.exists())
         self.assertIn("set both", self.site(status=1, CF_ACCESS_CLIENT_ID="synthetic-id"))
 
+    def test_the_tools_of_the_host_stay_out(self):
+        self.site("pages", MISE_HUGO_VERSION="0.1")
+        folder, ceiling, *rest = self.seen.with_name("seen.mise").read_text().split()
+        self.assertEqual([folder, ceiling.split(":")[0], *rest], [str(self.project), str(self.project.parent), "toml", "none"])
+
     def test_a_failed_update_leaves_nothing_to_publish(self):
         self.site(status=1, FAIL="1")
         self.assertFalse((self.project / "docs/public").exists() or (self.project / "docs/.vitepress").exists())
@@ -154,6 +161,7 @@ class Build(unittest.TestCase):
                 self.assertIn(f"synthetic-api {arguments} --config", self.seen.with_name("seen.wrangler").read_text())
                 config = json.loads(self.seen.with_name("seen.config").read_text())
                 self.assertEqual([config["name"], config["assets"]["directory"]], ["shop", str(self.project / "docs/.vitepress/dist")])
+                self.assertTrue(Path(config["main"]).is_file())
 
     def test_other_branches_do_nothing(self):
         for command in ("build", "preview"):
@@ -182,6 +190,23 @@ class Build(unittest.TestCase):
         self.write("project/video/registry.toml", FILM + "sound = true\n")
         self.assertIn("[introduction] must hold title", self.site(status=1))
         self.assertFalse(self.seen.exists())
+
+
+class Worker(unittest.TestCase):
+    def test_a_film_comes_whole_or_in_the_asked_part(self):
+        script = """
+          const { default: worker } = await import(process.argv[1]);
+          const env = { ASSETS: { fetch: async () => new Response("0123456789", { headers: { "Content-Type": "video/mp4" } }) } };
+          for (const range of [null, "bytes=0-1", "bytes=4-", "bytes=-3", "bytes=8-99", "bytes=10-", "bytes=-", "lines=1-2"]) {
+            const answer = await worker.fetch(new Request("https://docs.example.com/videos/a.mp4", { headers: range ? { Range: range } : {} }), env);
+            console.log(answer.status, answer.headers.get("Content-Range"), await answer.text());
+          }"""
+        worker = PLUGIN / "project_video/host/worker.js"
+        said = subprocess.run(["node", "--input-type=module", "-e", script, worker], capture_output=True, text=True, timeout=20)
+        self.assertEqual(said.stdout.splitlines(), [
+            "200 null 0123456789", "206 bytes 0-1/10 01", "206 bytes 4-9/10 456789", "206 bytes 7-9/10 789", "206 bytes 8-9/10 89",
+            "416 bytes */10 ", "200 null 0123456789", "200 null 0123456789",
+        ], said.stderr)
 
 
 if __name__ == "__main__":

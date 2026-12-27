@@ -151,6 +151,9 @@ for **All traffic** if the site is not for everyone. Then, under **Settings > Bu
 `main` goes to the address of the site and `preview` to the same address with `preview-` in front. Other branches build
 nothing.
 
+A small worker answers for `/videos/*.mp4`: Cloudflare does not send static files in parts, and Safari plays only those.
+Each part counts as a request to the worker.
+
 Behind Access, the build needs a service token to take the last films from the site:
 
 1. In Zero Trust, create one under **Access controls > Service credentials > Service Tokens**.

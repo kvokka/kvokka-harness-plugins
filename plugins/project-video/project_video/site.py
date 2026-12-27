@@ -27,8 +27,8 @@ OUTPUT = "docs/.vitepress/dist"
 PRODUCTION, PREVIEW = "main", "preview"
 # https://developers.cloudflare.com/workers/platform/limits/#static-assets
 LARGEST = 25 * 1024 * 1024
-# The features of the Workers runtime from this day. A site without a script uses none of them.
-COMPATIBILITY = "2026-12-28"
+# The features of the Workers runtime from this day.
+COMPATIBILITY = "2026-12-01"
 # A service token for a site behind Cloudflare Access: the variables and the headers that carry them.
 TOKEN = {"CF_ACCESS_CLIENT_ID": "CF-Access-Client-Id", "CF_ACCESS_CLIENT_SECRET": "CF-Access-Client-Secret"}
 # Access sends a stranger to its login page or refuses the request.
@@ -95,6 +95,11 @@ def bring_tools(project, on_host, films):
         os.environ["PATH"] = f"{local}{os.pathsep}{os.environ['PATH']}"
     if shutil.which("mise"):
         os.environ["MISE_TRUSTED_CONFIG_PATHS"] = f"{project}{os.pathsep}{work}"
+        if on_host:  # the image of the host asks for tools of its own: in its home above the project and in variables
+            for name in [name for name in os.environ if re.fullmatch(r"MISE_\w+_VERSION", name)]:
+                del os.environ[name]
+            os.environ["MISE_CEILING_PATHS"] = f"{project.parent}{os.pathsep}{work.parent}"
+            os.environ["MISE_GLOBAL_CONFIG_FILE"] = str(work / "no-global-tools.toml")
         paths = []
         for folder in (project, work) if films else (project,):
             call("mise", "-C", folder, "install", timeout=600)
@@ -178,14 +183,17 @@ def build_pages(project, site):
 
 
 def publish(project, site, work, *command):
-    """Upload the built files to Cloudflare. The site has no code of its own, so the project needs no file for Wrangler."""
+    """Upload the built files to Cloudflare with the worker that sends films in parts."""
     if not (project / OUTPUT / "index.html").is_file():
         raise ValueError(f"{OUTPUT} holds no site. Run the build first")
     install(work)
     with tempfile.TemporaryDirectory() as scratch:
         config = Path(scratch, "wrangler.json")
-        assets = {"directory": str(project / OUTPUT), "not_found_handling": "404-page"}
-        config.write_text(json.dumps({"name": site["name"], "compatibility_date": COMPATIBILITY, "previews": {}, "assets": assets}))
+        # Cloudflare Access, not these switches, decides who may open the two addresses.
+        addresses = {"workers_dev": True, "preview_urls": True}
+        assets = {"directory": str(project / OUTPUT), "not_found_handling": "404-page", "binding": "ASSETS", "run_worker_first": ["/videos/*.mp4"]}
+        worker = {"name": site["name"], "main": str(work / "worker.js"), "compatibility_date": COMPATIBILITY}
+        config.write_text(json.dumps({**worker, **addresses, "previews": {}, "assets": assets}))
         wrangler = work / "node_modules/.bin/wrangler"
         call(wrangler, *command, "--config", config, cwd=project, env=os.environ | {"WRANGLER_SEND_METRICS": "false"}, timeout=600)
 
