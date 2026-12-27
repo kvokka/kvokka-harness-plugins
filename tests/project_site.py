@@ -226,6 +226,15 @@ class Build(unittest.TestCase):
         said = self.site(status=1)
         for problem in ("stray: not in video/registry.toml", "missing: docs/none.md doesn't show", "missing: video/missing/index.html is missing"):
             self.assertIn(problem, said)
+        self.write("project/video/registry.toml", FILM)
+        (self.project / "video/stray/index.html").unlink()
+        pin = "uvx --from git+https://github.com/kvokka/kvokka-harness-plugins@{}#subdirectory=plugins/project-video"
+        self.write("project/docs/site.sh", pin.format("a" * 40))
+        self.write("project/video/introduction/package.json", pin.format("b" * 40))
+        self.assertIn("name different commits of the plugin", self.site(status=1))
+        self.write("project/video/introduction/package.json", pin.format("a" * 40))
+        self.site()
+        self.seen.unlink()
         self.write("project/video/registry.toml", FILM + "sound = true\n")
         self.assertIn("[introduction] must hold title", self.site(status=1))
         self.assertFalse(self.seen.exists())

@@ -15,6 +15,13 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## project-video
 
+### 0.3.1
+
+- Refuse to render when the browser draws no text. Without a system font a film had no words at all, and the build passed.
+- Leave `film.mp4` and `film.lock.json` of a new film out of Git, because the documentation site keeps them.
+- Refuse a build when `docs/site.sh` and a film name different commits of the plugin. The README has the rule with which
+  Renovate updates both.
+
 ### 0.3.0
 
 - Ask Cloudflare for a preview of the current commit with `docs/site.sh request`. The steps for Cloudflare now keep pushes to

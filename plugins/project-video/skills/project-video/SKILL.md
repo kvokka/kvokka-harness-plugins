@@ -52,9 +52,9 @@ the scene, their words. `index.html` decides how long a scene is; the storyboard
    each cut and which `facts` do not match the picture. Fix what it finds.
 7. **Film.** Run `npm run update`. Open the sheet of numbered frames it prints and compare every value on it with the
    output of `./facts`. If the project publishes a documentation site, let
-   [its build](../../README.md#publish-films-with-the-documentation-site) keep the film: add it to `video/registry.toml`,
-   show it on a page and ignore `film.mp4` and `film.lock.json` in Git. Otherwise commit `film.lock.json` with the
-   sources, ask once where `film.mp4` should live and write the answer into the film's `README.md`. If the project has a
+   [its build](../../README.md#publish-films-with-the-documentation-site) keep the film: add it to `video/registry.toml`
+   and show it on a page. Otherwise take `film.lock.json` out of the film's `.gitignore` and commit it, ask once where
+   `film.mp4` should live and replace the last paragraph of the film's `README.md` with the answer. If the project has a
    list of tasks, add the update to it.
 
 ## Names and facts

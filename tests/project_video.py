@@ -6,9 +6,11 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugins/project-video"
@@ -192,6 +194,24 @@ class Update(unittest.TestCase):
             )
             real.chmod(0o755)
             self.refuse(message)
+
+    @unittest.skipUnless(sys.platform == "linux", "other systems find their fonts without fontconfig")
+    def test_a_browser_that_draws_no_text_is_refused(self):
+        self.write_data(self.home, name="tiny", files=27, hidden=1)
+        settings = self.home / "fonts.conf"
+        settings.write_text("<fontconfig></fontconfig>")
+        with mock.patch.dict(self.env, FONTCONFIG_FILE=str(settings)):
+            self.refuse("No fonts installed")
+        # Without fc-list HyperFrames doesn't notice, and some browsers draw a picture without text.
+        real = self.home / "node_modules/.bin/hyperframes"
+        script = real.resolve()
+        real.unlink()
+        real.write_text(
+            f'#!/bin/sh\nset -eu\n"{script}" "$@"\n[ "$1" = snapshot ] || exit 0\nfor out; do :; done\n'
+            'ffmpeg -v error -y -f lavfi -i color=white:s=320x180 -frames:v 1 "$out/frame-00-at-0s.png"\n'
+        )
+        real.chmod(0o755)
+        self.refuse("draws no text")
 
 
 if __name__ == "__main__":

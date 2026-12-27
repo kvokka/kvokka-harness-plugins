@@ -119,7 +119,26 @@ page = "docs/introduction.md" # shows /videos/introduction.mp4
 poster = 3.0 # the second that the page shows before playback, saved as /videos/introduction.jpg
 ```
 
-Keep `film.mp4`, `film.lock.json` and `docs/public/videos/` out of Git.
+Keep `docs/public/videos/` out of Git. The `.gitignore` of a new film already leaves out `film.mp4` and `film.lock.json`.
+
+`docs/site.sh` and the `package.json` of each film name the same `COMMIT`. The build refuses two different ones. This rule
+in `renovate.json` keeps them current together:
+
+```json
+{
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/(^|/)docs/site\\.sh$/", "/(^|/)video/[^/]+/package\\.json$/"],
+      "matchStrings": ["kvokka-harness-plugins@(?<currentDigest>[a-f0-9]{40})#subdirectory=plugins/project-video"],
+      "depNameTemplate": "project-video",
+      "packageNameTemplate": "https://github.com/kvokka/kvokka-harness-plugins",
+      "currentValueTemplate": "main",
+      "datasourceTemplate": "git-refs"
+    }
+  ]
+}
+```
 
 VitePress stops at a film that is not built yet. Set `vue: { template: { transformAssetUrls: { includeAbsolute: false } } }` in
 its configuration, and `docs/site.sh pages` works without the films.

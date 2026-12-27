@@ -1,6 +1,6 @@
 [project]
 name = "project-video"
-version = "0.3.0"
+version = "0.3.1"
 description = "Bring a HyperFrames film up to date by rendering only the scenes that changed."
 requires-python = ">=3.11"
 license = "MIT"
