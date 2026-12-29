@@ -59,6 +59,11 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## user-report
 
+### 0.8.0
+
+- Run on Bun 1.5 instead of Node.js. Put `bun` on the provider's PATH before the update, then approve the hooks again in
+  `/hooks`. The hook starts in the plugin's directory, so the `bunfig.toml` and `.env` of a project do not reach it.
+
 ### 0.7.1
 
 - Explain how to check pending hook approvals in the provider's Codex home.

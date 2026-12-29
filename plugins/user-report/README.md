@@ -11,8 +11,7 @@ answer or a pair of screenshots. The original answer stays visible.
 [before-after](../before-after/README.md) provides the capture skill. Agents can also use
 it directly. **user-report** prepares and delivers the report.
 
-1. On the T3 host, put `codex`, `t3`, Node.js with built-in SQLite and WebSocket support
-   (for example Node 24), Git and `uv` on the provider's PATH. Install the
+1. On the T3 host, put `codex`, `t3`, [Bun](https://bun.sh) 1.5, Git and `uv` on the provider's PATH. Install the
    [Chromium system libraries](https://playwright.dev/python/docs/browsers#install-system-dependencies).
 2. In a shell on that host, run the following commands. Skip the marketplace line if the
    marketplace is already registered. For a local build, run from the repository root

@@ -22,7 +22,16 @@ class Report(unittest.TestCase):
                         USER_REPORT_DIR=tmp.name)
         plugin = self.root / "owner's installation"
         shutil.copytree(Path(__file__).resolve().parents[1] / "plugins/user-report", plugin)
-        self.hook = plugin / "hooks/report.mjs"
+        self.plugin = plugin
+        self.env["CLAUDE_PLUGIN_ROOT"] = str(plugin)
+        hooks = json.loads((plugin / "hooks/hooks.json").read_text())["hooks"]
+        self.commands = {event: groups[0]["hooks"][0]["command"] for event, groups in hooks.items()}
+        # The harness starts hooks in the project. Its settings for Bun must neither run code in the hook nor reach it.
+        self.project = self.root / "checkout"
+        self.project.mkdir()
+        (self.project / "bunfig.toml").write_text('preload = ["./preload.js"]')
+        (self.project / "preload.js").write_text(f"require('fs').writeFileSync({json.dumps(str(self.root / 'preloaded'))}, '')")
+        (self.project / ".env").write_text("T3CODE_HOME=/nonexistent\nUSER_REPORT_MASCOT_PERCENT=100\n")
         (plugin / "t3.mjs").write_text("""
           import { appendFileSync } from 'node:fs'
           export function dispatch(home, actions) {
@@ -60,9 +69,10 @@ class Report(unittest.TestCase):
     def feed(self, event, code=0, **fields):
         data = dict(session_id="session", turn_id="turn", **event)
         data.update(fields)
-        result = subprocess.run(["node", self.hook], env=self.env, text=True,
+        result = subprocess.run(["sh", "-c", self.commands[data["hook_event_name"]]], env=self.env, text=True, cwd=self.project,
                                 input=json.dumps(data), capture_output=True, check=False, timeout=5)
         self.assertEqual(result.returncode, code, result.stderr)
+        self.assertFalse((self.root / "preloaded").exists())
         return result.stdout
 
     def calls(self, count, timeout=5):
@@ -331,7 +341,7 @@ class Report(unittest.TestCase):
         self.add("second", "b", "user-report-291")
         prompt = dict(hook_event_name="UserPromptSubmit")
         preview = dict(hook_event_name="PreToolUse", tool_name="mcp__t3_code__html_preview")
-        svg = (self.hook.parents[1] / "mascot.svg").read_text()
+        svg = (self.plugin / "mascot.svg").read_text()
         self.env.pop("USER_REPORT_MASCOT_PERCENT", None)
         for rate, selected in [(None, "a"), ("0", ""), ("100", "ab"), ("3.1", "ab"),
                                ("-1", "a"), ("101", "a"), ("invalid", "a"), ("", "a")]:

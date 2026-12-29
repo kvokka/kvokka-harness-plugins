@@ -291,7 +291,9 @@ function hook(input) {
   }
   if (event !== 'Stop' || input.stop_hook_active || !input.last_assistant_message?.trim()) return
   // Stop still runs inside the provider turn. Never wait here or return model feedback.
-  spawn(process.execPath, [process.argv[1], session, turn], { cwd: input.cwd, detached: true, stdio: 'ignore' }).unref()
+  // Bun runs the preload of bunfig.toml and reads .env in its working directory. So hooks.json starts
+  // this file in the plugin's directory, and the worker stays there. Never start it in the project's.
+  spawn(process.execPath, [process.argv[1], session, turn], { detached: true, stdio: 'ignore' }).unref()
 }
 
 if (process.argv.length === 4) {
