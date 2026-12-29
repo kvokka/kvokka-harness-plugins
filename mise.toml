@@ -1,3 +1,8 @@
-# What the steps of hk.pkl need and the global tools of https://github.com/kvokka/dotfiles lack.
+# What hk.pkl and tests/run call. A machine needs mise and Git, and nothing from its dotfiles.
 [tools]
-jq = "1.8"
+hk = "2.19.0"
+jq = "1.8.2"
+python = "3.15.3"
+node = "26.15.1"
+uv = "0.14.0"
+ffmpeg = "9.1.0"

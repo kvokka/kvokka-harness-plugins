@@ -1,4 +1,5 @@
-/// The Git hooks of this repository alone. hk adds the global set of https://github.com/kvokka/dotfiles by itself.
+/// The Git hooks of this repository. mise.toml declares all they need. CI and some machines add the set of
+/// https://github.com/kvokka/dotfiles.
 amends "hk:/Config.pkl"
 
 steps {

@@ -8,11 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg jq
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-      - uses: astral-sh/setup-uv@v7
-      - run: plugins/before-after/skills/before-after/scripts/before-after install
-      - run: tests/run
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v5.8.0
+      - run: mise exec -- plugins/before-after/skills/before-after/scripts/before-after install
+      - run: mise exec -- tests/run

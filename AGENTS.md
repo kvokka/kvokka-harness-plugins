@@ -45,9 +45,11 @@ tests/run                                  the test runner; tests/<name>.sh and 
   stdin and answer in a form both harnesses accept; where they differ (Codex rejects `continue` on `PreToolUse`), the
   script tells them apart by the input (`turn_id` is Codex's).
 - Test a hook by feeding it JSON on stdin; never run live models (`claude -p`, `codex exec`, T3 threads).
-- Run `tests/run` and `hk check --all` before handing work over. The second runs the global hooks of
-  [kvokka/dotfiles](https://github.com/kvokka/dotfiles#git-hooks), `shellcheck` among them, and the ones of `hk.pkl`.
-  Never copy a global hook or its tool into this repository.
+- Run `mise exec -- tests/run` and `mise exec -- hk check --all` before handing work over. The second runs the hooks of
+  `hk.pkl`. CI and some machines add the global ones of [kvokka/dotfiles](https://github.com/kvokka/dotfiles#git-hooks),
+  `shellcheck` among them. If Git has no `core.hooksPath`, run `mise exec -- hk install` once.
+- `mise.toml` declares every program that a test, a hook or a script of this repository calls, even if the global hooks
+  bring it too. Nothing here depends on the dotfiles of a machine.
 - A change to a plugin bumps its SemVer in both manifests (they always agree) and adds an entry to its section of
   `CHANGELOG.md`. Any change to a plugin's files makes Codex see its hooks as modified, so they need trust again.
 - Docs describe how things work now: no history. No absolute paths of anyone's machine (use `~`).
