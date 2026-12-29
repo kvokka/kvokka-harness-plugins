@@ -30,7 +30,7 @@ mkdir -p "$CODEX_HOME"
 codex login
 codex plugin marketplace add kvokka/kvokka-harness-plugins
 codex plugin add project-video@kvokka-harness-plugins
-codex plugin marketplace add heygen-com/hyperframes --ref v0.10.79 --sparse .agents --sparse .codex-plugin --sparse skills
+codex plugin marketplace add heygen-com/hyperframes --ref v0.10.81 --sparse .agents --sparse .codex-plugin --sparse skills
 codex plugin add hyperframes@hyperframes
 ```
 
@@ -241,7 +241,7 @@ of the site to it.
 | | |
 |---|---|
 | Repository | https://github.com/heygen-com/hyperframes |
-| Release | v0.10.79, commit `dab047359998ab4202982707096d40d4f28e1cd0` |
+| Release | v0.10.81, commit `c2ec3b856c6d822a892b0734c713e5dbca4a4605` |
 | Licence | Apache-2.0 |
 | Used | the skills `hyperframes`, `hyperframes-cli`, `hyperframes-registry` and `media-use`, and the npm package `hyperframes` |
 
