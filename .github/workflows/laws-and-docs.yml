@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   report:
-    uses: kvokka/gh-workflows/.github/workflows/laws-and-docs.yml@v0.0.1
+    uses: kvokka/gh-workflows/.github/workflows/laws-and-docs.yml@v0.1.0
     with:
       # No .vale.ini here.
       documentation: false
