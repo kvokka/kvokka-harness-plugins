@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.5](https://github.com/kvokka/kvokka-harness-plugins/compare/decision-form-v0.2.4...decision-form-v0.2.5) (2026-12-29)
+
+
+### Internal
+
+* Release each plugin through one release pull request ([#46](https://github.com/kvokka/kvokka-harness-plugins/issues/46)) ([b46e8c4](https://github.com/kvokka/kvokka-harness-plugins/commit/b46e8c4813d30c77f929e5833177c8ae7a720522))
+
 ## 0.2.4
 
 - Enlarge row titles, questions, context, options and the answer field to 140% of the theme's font sizes.

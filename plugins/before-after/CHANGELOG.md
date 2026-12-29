@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/kvokka/kvokka-harness-plugins/compare/before-after-v0.1.1...before-after-v0.1.2) (2026-12-29)
+
+
+### Internal
+
+* Release each plugin through one release pull request ([#46](https://github.com/kvokka/kvokka-harness-plugins/issues/46)) ([b46e8c4](https://github.com/kvokka/kvokka-harness-plugins/commit/b46e8c4813d30c77f929e5833177c8ae7a720522))
+
 ## 0.1.1
 
 - Share one cached uv environment between all copies and versions of the script with the same dependencies.
