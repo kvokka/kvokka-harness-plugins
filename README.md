@@ -132,5 +132,10 @@ and use it for [plugin installation and hook review](#codex).
 
 ## Development
 
-The rules for agents working on this repository are in [AGENTS.md](AGENTS.md). `tests/run` runs the tests and
-`shellcheck`; CI runs it on each push.
+The rules for agents working on this repository are in [AGENTS.md](AGENTS.md). `tests/run` runs the tests;
+CI runs it on each push.
+
+[hk](https://hk.jdx.dev) runs the Git hooks: the global ones of
+[kvokka/dotfiles](https://github.com/kvokka/dotfiles#git-hooks), `shellcheck` among them, and the ones of
+[hk.pkl](hk.pkl). `hk check --all` runs both sets over the whole tree. CI does the same when a pull request opens or
+leaves draft, and on `main`.
