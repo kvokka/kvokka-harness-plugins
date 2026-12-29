@@ -16,13 +16,15 @@ Several films get `video/<name>/` each. Its `README.md` says what each file is f
 
 An existing film: read its `README.md`, `DECISIONS.md` and `STORYBOARD.md`, change what was asked, then go on from step 6.
 A new one: copy `starter/` from this directory there. Replace `COMMIT` in its `package.json` with the output of
-`git ls-remote https://github.com/kvokka/kvokka-harness-plugins HEAD | cut -f1`, then run `npm ci`. The copy belongs to
+`git ls-remote https://github.com/kvokka/kvokka-harness-plugins HEAD | cut -f1`, then run `bun ci`. The copy belongs to
 the project; its two scenes only show the parts and are yours to replace.
 
-Run every `npx hyperframes <command>` of their skills as `npm run -s hyperframes -- <command>` in that directory. The user
+Run every `npx hyperframes <command>` of their skills as `bun run --silent hyperframes <command>` in that directory. The user
 names that command here: it is the project's own release with usage data turned off. So skip their launcher, usage notes
 and `feedback`, and offer no desktop app, sign-in or paid voice. In a film somebody else sent, read `facts` and
 `package.json` before you run anything.
+
+The host has Bun and no Node.js: run every `node <script>` of their skills as `bun --bun <script>`.
 
 ## Steps
 
@@ -35,7 +37,7 @@ the scene, their words. `index.html` decides how long a scene is; the storyboard
    **Stop: the user picks one.** If they left it to you, take your own recommendation and say so.
 3. **Sketches.** Read `spec.md`, `look.md`, `storyboard-format.md` and `format.md`. Write `SPEC.md` and `STORYBOARD.md`.
    Lay each scene out at its key moment, without motion, in its own file under `compositions/`, and mount it in
-   `index.html` for its planned time. Fill in the values with `npm run facts`. Run `check --json` and fix its errors; what
+   `index.html` for its planned time. Fill in the values with `bun run facts`. Run `check --json` and fix its errors; what
    it says of stillness and silence counts from step 5. Shoot all scenes in one run:
    `snapshot --at <a second in each scene> --no-end -o boards/stills`. Look at every still yourself, then show the user
    `boards/stills/contact-sheet.jpg` as an image, with a line for each number: the scene's name, its words, its facts.
@@ -50,7 +52,7 @@ the scene, their words. `index.html` decides how long a scene is; the storyboard
 6. **Check.** Read `review.md`. Run `check --json` and `snapshot --review`. Give the sheets and `STORYBOARD.md`, not the
    code, to a subagent that has seen neither this conversation nor the scenes. Ask what each frame says, what jumps at
    each cut and which `facts` do not match the picture. Fix what it finds.
-7. **Film.** Run `npm run update`. Open the sheet of numbered frames it prints and compare every value on it with the
+7. **Film.** Run `bun run update`. Open the sheet of numbered frames it prints and compare every value on it with the
    output of `./facts`. If the project publishes a documentation site, let
    [its build](../../README.md#publish-films-with-the-documentation-site) keep the film: add it to `video/registry.toml`
    and show it on a page. Otherwise take `film.lock.json` out of the film's `.gitignore` and commit it, ask once where

@@ -222,7 +222,7 @@ class Sources:
 
 def plan(home, hyperframes):
     """The film's frame rate and its parts: name, first frame, end frame and key. Then the key of its sound, if any."""
-    timeline = json.loads(run(hyperframes, "timeline", home, "--json"))["timeline"]
+    timeline = json.loads(run(*hyperframes, "timeline", home, "--json"))["timeline"]
     # Without one of these variables HyperFrames renders with the one browser build that its release downloads.
     browser = next(filter(None, map(os.environ.get, BROWSER_VARIABLES)), None)
     expect(
@@ -230,7 +230,9 @@ def plan(home, hyperframes):
         "HyperFrames has no browser for Linux arm64: set HYPERFRAMES_BROWSER_PATH to a chrome-headless-shell or Chromium",
     )
     tools = [
-        json.loads((home / "node_modules/.package-lock.json").read_text())["packages"],
+        (home / "bun.lock").read_text(),
+        # What is installed can differ from the lock.
+        [[path.relative_to(home).as_posix(), digest(path.read_bytes())] for path in sorted(home.glob("node_modules/**/package.json"))],
         run(browser, "--version").strip() if browser else None,
         run("ffmpeg", "-version").splitlines()[0],
         RENDER,
@@ -291,7 +293,7 @@ def expect_text(hyperframes, work):
     page = work / "word"
     page.mkdir(exist_ok=True)
     (page / "index.html").write_text(WORD)
-    run(hyperframes, "snapshot", page, "--at", 0, "--no-end", "-o", page, timeout=120)
+    run(*hyperframes, "snapshot", page, "--at", 0, "--no-end", "-o", page, timeout=120)
     darkest = "format=gray,signalstats,metadata=print:key=lavfi.signalstats.YMIN:file=-"
     said = run("ffmpeg", "-v", "error", "-i", page / "frame-00-at-0s.png", "-vf", darkest, "-f", "null", "-")
     expect(int(said.split("YMIN=")[1]) < 128, "The browser draws no text, so the film would have none. Install a font on this system")
@@ -319,11 +321,12 @@ def split(film, lock, work):
 
 def update(home, facts_only):
     film, lock_file, work = home / "film.mp4", home / "film.lock.json", home / ".update"
-    hyperframes = home / "node_modules/.bin/hyperframes"
+    program = home / "node_modules/.bin/hyperframes"
+    hyperframes = ["bun", "--bun", program]  # its first line asks for Node.js
     expect((home / "index.html").is_file(), f"{home} holds no index.html")
     if facts_only:
         return write_facts(home, read_facts(home))
-    expect(hyperframes.exists(), f"HyperFrames is not installed: run npm ci in {home}")
+    expect(program.exists() and (home / "bun.lock").exists(), f"HyperFrames is not installed: run bun install in {home}")
     guard = os.open(home, os.O_RDONLY)
     try:
         fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -353,7 +356,7 @@ def update(home, facts_only):
         file, raw, bare = work / f"{key}.mp4", work / "raw.mp4", work / "bare.mp4"
         kept = file.exists()
         if not kept:
-            run(hyperframes, "render", home, *RENDER, "--workers", WORKERS, *arguments, "-o", raw, timeout=3600)
+            run(*hyperframes, "render", home, *RENDER, "--workers", WORKERS, *arguments, "-o", raw, timeout=3600)
             ffmpeg("-i", raw, "-map", f"0:{kind[0]}", "-c", "copy", bare)
             check(probe(bare, kind))
             bare.rename(file)
@@ -398,7 +401,7 @@ def update(home, facts_only):
     sheet = home / ".hyperframes/sheet"
     shutil.rmtree(sheet, ignore_errors=True)
     every = max(1, round(total / fps / 24))
-    sheets = json.loads(run(hyperframes, "measure", "frames", joined, "--every", every, "--out", sheet))["sheets"]
+    sheets = json.loads(run(*hyperframes, "measure", "frames", joined, "--every", every, "--out", sheet))["sheets"]
 
     lock["film"] = digest(joined.read_bytes())
     (work / "lock").write_text(json.dumps(lock, indent=2) + "\n")

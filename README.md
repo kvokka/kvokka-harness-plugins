@@ -28,7 +28,7 @@ a tool fails and names the command.
 |---|---|---|
 | `uv`, Git, Chromium | [before-after](plugins/before-after/README.md#setup) | `mise use -g uv`, system Git and the skill's browser setup |
 | Bun, T3 Code | user-report | `mise use -g bun@1.5` and the [T3 CLI](https://github.com/pingdotgg/t3code) |
-| Node.js, `uv`, FFmpeg | [project-video](plugins/project-video/README.md#install) | `mise use -g node@24 uv ffmpeg` |
+| Bun, `uv`, FFmpeg | [project-video](plugins/project-video/README.md#install) | `mise use -g bun@1.5 uv ffmpeg` |
 | `jq` | warm-worktrees, gate-guard | `mise use -g jq` |
 | `python3` | decision-form, session-hold | `mise use -g python` |
 | `git` | warm-worktrees, gate-guard | the system's package manager (mise has no `git`) |

@@ -94,7 +94,7 @@ def access():
 
 
 def bring_tools(project, on_host, films):
-    """Put the project's tools on PATH, and FFmpeg for its films. Returns the directory for the build's npm packages."""
+    """Put the project's tools on PATH, and FFmpeg for its films. Returns the directory for the build's packages."""
     lock = hashlib.sha256(b"".join(path.read_bytes() for path in sorted(HOST.iterdir()))).hexdigest()[:16]
     work = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache", "project-site", lock)
     shutil.copytree(HOST, work, dirs_exist_ok=True)
@@ -119,7 +119,7 @@ def bring_tools(project, on_host, films):
 
 
 def install(folder):
-    call("npm", "ci", "--no-audit", "--no-fund", cwd=folder)
+    call("bun", "ci", cwd=folder)
 
 
 def fetch_last(name, source, site, token):
@@ -159,7 +159,7 @@ def browser(work):
     env = os.environ | {"TMPDIR": str(unpacked), "AWS_EXECUTION_ENV": "AWS_Lambda_nodejs24.x"}
     script = 'console.log(await (await import("@sparticuz/chromium")).default.executablePath())'
     path = subprocess.run(
-        ["node", "--input-type=module", "-e", script], cwd=work, env=env, check=True, text=True, stdout=subprocess.PIPE, timeout=120
+        ["bun", "-e", script], cwd=work, env=env, check=True, text=True, stdout=subprocess.PIPE, timeout=120
     ).stdout.strip()
     libraries = os.pathsep.join(filter(None, [str(unpacked / "al2023/lib"), os.environ.get("LD_LIBRARY_PATH")]))
     # Without a system font this browser draws no text at all, not even with the fonts of the film.
@@ -176,7 +176,7 @@ def build_films(project, site, token, work, on_host):
         if on_host:  # another browser draws another picture, so a build elsewhere can't reuse what the host rendered
             fetch_last(name, source, site["address"], token)
         install(source)
-        call("npm", "run", "-s", "update", cwd=source, env=os.environ | drawn_by, timeout=3600)
+        call("bun", "run", "--silent", "update", cwd=source, env=os.environ | drawn_by, timeout=3600)
         size = (source / "film.mp4").stat().st_size
         if size > LARGEST:
             raise ValueError(f"{name}: film.mp4 has {size} bytes, and Cloudflare accepts {LARGEST}")
@@ -189,7 +189,7 @@ def build_films(project, site, token, work, on_host):
 
 def build_pages(project, site):
     install(project / "docs")
-    call("npm", "run", "-s", "build", cwd=project / "docs", env=os.environ | {"DOCS_URL": site["address"]}, timeout=600)
+    call("bun", "run", "--bun", "--silent", "build", cwd=project / "docs", env=os.environ | {"DOCS_URL": site["address"]}, timeout=600)
 
 
 def publish(project, site, work, *command):
@@ -205,7 +205,7 @@ def publish(project, site, work, *command):
         worker = {"name": site["name"], "main": str(work / "worker.js"), "compatibility_date": COMPATIBILITY}
         config.write_text(json.dumps({**worker, **addresses, "previews": {}, "assets": assets}))
         wrangler = work / "node_modules/.bin/wrangler"
-        call(wrangler, *command, "--config", config, cwd=project, env=os.environ | {"WRANGLER_SEND_METRICS": "false"}, timeout=600)
+        call("bun", "--bun", wrangler, *command, "--config", config, cwd=project, env=os.environ | {"WRANGLER_SEND_METRICS": "false"}, timeout=600)
 
 
 def request_preview():

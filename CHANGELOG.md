@@ -15,6 +15,18 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## project-video
 
+### 0.4.0
+
+- Run on Bun 1.5 instead of Node.js and npm. To move a project that has a film or a documentation site:
+  1. in the directory of each film and in `docs/`, run `bun install`, which takes the versions over from
+     `package-lock.json`, commit `bun.lock` and delete `package-lock.json`;
+  2. in the `package.json` of each film, take the `scripts` of the [starter](plugins/project-video/skills/project-video/starter/package.json)
+     and keep your commit in `update`;
+  3. change the first line of a `facts` script written for Node.js to `#!/usr/bin/env bun`;
+  4. replace Node.js with Bun under `[tools]` in `mise.toml`.
+
+  The first update after that renders every scene.
+
 ### 0.3.1
 
 - Refuse to render when the browser draws no text. Without a system font a film had no words at all, and the build passed.

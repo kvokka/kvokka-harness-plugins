@@ -5,12 +5,12 @@ renders. Never edit `film.mp4`: change its source here and render it again.
 
 ## Bring it up to date
 
-This needs Node.js 22.19 or later, [uv](https://docs.astral.sh/uv/) and FFmpeg, and no plugin. On Linux arm64, also set
+This needs [Bun](https://bun.sh) 1.5, [uv](https://docs.astral.sh/uv/) and FFmpeg, and no plugin. On Linux arm64, also set
 `HYPERFRAMES_BROWSER_PATH` to a `chrome-headless-shell` or Chromium.
 
 ```sh
-npm ci
-npm run update
+bun ci
+bun run update
 ```
 
 It collects the current values, renders the scenes that changed and takes the others from `film.mp4`. If anything fails,
@@ -34,7 +34,7 @@ of HyperFrames. An agent that does not have them stops here and gives the user t
 | `index.html` | the order and length of the scenes, the sound, and the values, which the update writes |
 | `compositions/` | one file for each scene |
 | `lib/`, `assets/` | what scenes share; pictures and sound |
-| `package.json`, `package-lock.json` | the release of HyperFrames and the commit of the update tool |
+| `package.json`, `bun.lock` | the release of HyperFrames and the commit of the update tool |
 
 Commit all of it. The update also writes `film.mp4` and `film.lock.json`, which says what each part of the film was
 rendered from. Git ignores both: the build of the documentation site makes them, and the site keeps them.

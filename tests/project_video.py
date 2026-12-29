@@ -42,8 +42,7 @@ class Pins(unittest.TestCase):
         source = next(plugin for plugin in market if plugin["name"] == "hyperframes")["source"]
         self.assertEqual(source["ref"], f"v{version}")
         self.assertEqual(output("git", "ls-remote", source["url"], f"refs/tags/v{version}").split()[0], source["sha"])
-        locked = json.loads((STARTER / "package-lock.json").read_text())["packages"]
-        self.assertEqual(locked["node_modules/hyperframes"]["version"], version)
+        self.assertIn(f'"hyperframes": ["hyperframes@{version}"', (STARTER / "bun.lock").read_text())
         pins = re.findall(r"v\d+\.\d+\.\d+", (PLUGIN / "README.md").read_text())
         self.assertEqual(set(pins), {f"v{version}"})
 
@@ -58,7 +57,7 @@ class Update(unittest.TestCase):
         output("uv", "tool", "install", "--quiet", "--reinstall", PLUGIN, env=cls.env)
         cls.base = cls.tmp / "base"
         shutil.copytree(STARTER, cls.base)
-        output("npm", "ci", "--no-audit", "--no-fund", cwd=cls.base)
+        output("bun", "ci", cwd=cls.base)
         for path in [cls.base / "index.html", *cls.base.glob("lib/*.css"), *cls.base.glob("compositions/*.html")]:
             text = re.sub(r"(-?[\d.]+)px", lambda size: f"{float(size[1]) / 6:g}px", path.read_text())
             text = re.sub(r'(-(?:width|height)=")(\d+)', lambda size: f"{size[1]}{int(size[2]) // 6}", text)
@@ -100,10 +99,6 @@ class Update(unittest.TestCase):
         ignored = shutil.ignore_patterns(".hyperframes", ".update", "node_modules")
         shutil.copytree(self.base, self.home, ignore=ignored)
         shutil.copytree(self.base / "node_modules", self.home / "node_modules", copy_function=os.link, symlinks=True)
-        installed = self.home / "node_modules/.package-lock.json"  # npm writes the directory's name into it
-        text = installed.read_text()
-        installed.unlink()
-        installed.write_text(text.replace('"name": "base"', '"name": "clone"', 1))
         self.addCleanup(shutil.rmtree, self.home)
         self.film, self.lock = self.home / "film.mp4", self.home / "film.lock.json"
 
@@ -112,6 +107,16 @@ class Update(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.rendered(result), list(rendered), result.stdout)
         self.assertFalse((self.home / ".update").exists())
+
+    def wrap(self, after):
+        """Let a shell script change what HyperFrames wrote."""
+        real = self.home / "node_modules/.bin/hyperframes"
+        script = f'bun --bun "{real.resolve()}" "$@"\n{after}'
+        real.unlink()
+        real.write_text(
+            f'const run = Bun.spawnSync(["sh", "-euc", {json.dumps(script)}, "sh", ...process.argv.slice(2)], '
+            '{ stdout: "inherit", stderr: "inherit" });\nprocess.exit(run.exitCode);\n'
+        )
 
     def refuse(self, message):
         before = self.film.read_bytes(), self.lock.read_bytes()
@@ -157,6 +162,13 @@ class Update(unittest.TestCase):
         self.assertIn("""data-variable-values='{"fact_name": "it&#39;s &lt;new&gt;"}'""", (self.home / "index.html").read_text())
         self.update("name", "size")
 
+    def test_another_installed_package_renders_every_scene(self):
+        package = self.home / "node_modules/gsap/package.json"
+        text = package.read_text()
+        package.unlink()  # the other films of this test share the file
+        package.write_text(text.replace('"version": "', '"version": "9'))
+        self.update("name", "size", "sound")
+
     def test_a_shared_colour_renders_every_scene(self):
         self.replace(self.home, "lib/film.css", "--ink: #221f52", "--ink: #1f5222")
         self.update("name", "size")
@@ -182,17 +194,17 @@ class Update(unittest.TestCase):
     def test_a_render_that_does_not_fit_is_refused(self):
         self.write_data(self.home, name="tiny", files=27, hidden=1)
         real = self.home / "node_modules/.bin/hyperframes"
-        script = real.resolve()
+        link = real.readlink()
         for change, message in [
             ("-frames:v 9 -c copy", "size has 9 frames instead of 10"),
             ("-c:v libx264 -profile:v main -pix_fmt yuv420p", "different video streams"),
         ]:
             real.unlink()
-            real.write_text(
-                f'#!/bin/sh\nset -eu\n"{script}" "$@"\n[ "$1" = render ] || exit 0\nfor out; do :; done\n'
+            real.symlink_to(link)
+            self.wrap(
+                '[ "$1" = render ] || exit 0\nfor out; do :; done\n'
                 f'ffmpeg -v error -y -i "$out" {change} "$out.mp4"\nmv "$out.mp4" "$out"\n'
             )
-            real.chmod(0o755)
             self.refuse(message)
 
     @unittest.skipUnless(sys.platform == "linux", "other systems find their fonts without fontconfig")
@@ -203,14 +215,10 @@ class Update(unittest.TestCase):
         with mock.patch.dict(self.env, FONTCONFIG_FILE=str(settings)):
             self.refuse("No fonts installed")
         # Without fc-list HyperFrames doesn't notice, and some browsers draw a picture without text.
-        real = self.home / "node_modules/.bin/hyperframes"
-        script = real.resolve()
-        real.unlink()
-        real.write_text(
-            f'#!/bin/sh\nset -eu\n"{script}" "$@"\n[ "$1" = snapshot ] || exit 0\nfor out; do :; done\n'
+        self.wrap(
+            '[ "$1" = snapshot ] || exit 0\nfor out; do :; done\n'
             'ffmpeg -v error -y -f lavfi -i color=white:s=320x180 -frames:v 1 "$out/frame-00-at-0s.png"\n'
         )
-        real.chmod(0o755)
         self.refuse("draws no text")
 
 
