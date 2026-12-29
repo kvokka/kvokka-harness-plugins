@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and publish a small site through the real command, with doubles for npm, FFmpeg, mise, Wrangler and the site."""
+"""Build and publish a small site through the real command, with doubles for Bun, FFmpeg, mise, Wrangler and the site."""
 
 import json
 import os
@@ -16,8 +16,9 @@ PLUGIN = Path(__file__).resolve().parents[1] / "plugins/project-video"
 SITE = 'name = "shop"\naddress = "{address}"\nvideos = {videos}\n'
 FILM = '[introduction]\ntitle = "Why"\npage = "docs/introduction.md"\nposter = 3.0\n'
 # The update replaces the film and its lock, unless the test makes it fail. The build writes the first page.
-NPM = r"""#!/bin/sh
+BUN = r"""#!/bin/sh
 case "$*" in
+  --bun*) shift; exec "$@" ;;
   ci*) if grep -q wrangler package.json 2>/dev/null; then
       mkdir -p node_modules/.bin
       printf '#!/bin/sh\necho "$CLOUDFLARE_API_TOKEN $@" > "$SEEN.wrangler"\nfor last; do :; done\ncp "$last" "$SEEN.config"\n' > node_modules/.bin/wrangler
@@ -62,7 +63,7 @@ class Build(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.base = Path(temp.name).resolve()
         self.project, self.public = self.base / "project", self.base / "site"
-        for name, script in (("npm", NPM), ("ffmpeg", FFMPEG), ("mise", MISE)):
+        for name, script in (("bun", BUN), ("ffmpeg", FFMPEG), ("mise", MISE)):
             self.write(f"bin/{name}", script)
             (self.base / "bin" / name).chmod(0o755)
         self.public.mkdir()
@@ -250,7 +251,7 @@ class Worker(unittest.TestCase):
             console.log(answer.status, answer.headers.get("Content-Range"), await answer.text());
           }"""
         worker = PLUGIN / "project_video/host/worker.js"
-        said = subprocess.run(["node", "--input-type=module", "-e", script, worker], capture_output=True, text=True, timeout=20)
+        said = subprocess.run(["bun", "-e", script, worker], capture_output=True, text=True, timeout=20)
         self.assertEqual(said.stdout.splitlines(), [
             "200 null 0123456789", "206 bytes 0-1/10 01", "206 bytes 4-9/10 456789", "206 bytes 7-9/10 789", "206 bytes 8-9/10 89",
             "416 bytes */10 ", "200 null 0123456789", "200 null 0123456789",

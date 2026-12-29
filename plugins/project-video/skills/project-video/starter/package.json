@@ -2,9 +2,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "hyperframes": "DO_NOT_TRACK=1 HYPERFRAMES_NO_UPDATE_CHECK=1 HYPERFRAMES_NO_WARM_CHECK=1 hyperframes",
+    "hyperframes": "DO_NOT_TRACK=1 HYPERFRAMES_NO_UPDATE_CHECK=1 HYPERFRAMES_NO_WARM_CHECK=1 bun --bun node_modules/.bin/hyperframes",
     "update": "uvx --from \"git+https://github.com/kvokka/kvokka-harness-plugins@COMMIT#subdirectory=plugins/project-video\" project-video",
-    "facts": "npm run -s update -- --facts"
+    "facts": "bun run --silent update --facts"
   },
   "dependencies": {
     "@fontsource/inter": "6.0.1",

@@ -7,7 +7,7 @@ brings it up to date later, and renders only the scenes that changed.
 
 ## Install
 
-The host needs Node.js 22.19 or later with npm, [uv](https://docs.astral.sh/uv/), FFmpeg with FFprobe, and Git. It is
+The host needs [Bun](https://bun.sh) 1.5, [uv](https://docs.astral.sh/uv/), FFmpeg with FFprobe, and Git. It is
 tested on Linux. HyperFrames downloads its own Chrome, except on Linux arm64: there, point `HYPERFRAMES_BROWSER_PATH` at a
 `chrome-headless-shell` or Chromium.
 
@@ -45,11 +45,11 @@ what each file holds, how to update the film and what an agent without this plug
 In the film's directory:
 
 ```sh
-npm ci
-npm run update
+bun ci
+bun run update
 ```
 
-`npm run update` runs this plugin's tool at the commit written in the film's `package.json`. It needs no installed plugin.
+`bun run update` runs this plugin's tool at the commit written in the film's `package.json`. It needs no installed plugin.
 It
 
 1. runs `./facts`, a script of the project that prints the current values as one JSON object, and gives each scene the ones
@@ -60,7 +60,7 @@ It
 4. joins them, adds one sound track for the whole film and checks the frame count, the stream parameters and the length;
 5. writes `film.mp4`, `film.lock.json` and a sheet of numbered frames.
 
-`npm run facts` does the first step alone, to look at the current values in a sketch or a preview.
+`bun run facts` does the first step alone, to look at the current values in a sketch or a preview.
 
 If anything fails, the exit code is 1 and the last film and its lock stay. That includes a `facts` script that fails or
 prints an empty value. The next run goes on from the scenes that this one had already rendered.
@@ -71,7 +71,7 @@ A project with a documentation site leaves this to [the site's build](#publish-f
 your own,
 
 1. put the last published `film.mp4` and its `film.lock.json` in place. Without them every scene is rendered;
-2. run `npm ci` and `npm run update` in the film's directory;
+2. run `bun ci` and `bun run update` in the film's directory;
 3. publish both files. The next run reuses only a film that its lock describes.
 
 Render the film always in one place: another browser or FFmpeg can draw another picture, so there every scene is rendered
@@ -95,8 +95,8 @@ The project keeps its settings, the plugin keeps everything else.
 |---|---|
 | `docs/site.toml` | the site: `name`, `address`, and `videos = true` or `false` |
 | `docs/site.sh` | the command below, with the commit of this repository that builds the site |
-| `docs/package.json` | a `build` script that reads the address from `DOCS_URL` and writes to `docs/.vitepress/dist` |
-| `mise.toml` | Node.js and uv under `[tools]`, and what `facts` runs |
+| `docs/package.json`, `docs/bun.lock` | a `build` script that reads the address from `DOCS_URL` and writes to `docs/.vitepress/dist`, and its packages |
+| `mise.toml` | Bun and uv under `[tools]`, and what `facts` runs |
 | `video/registry.toml` | the films, if `videos` is `true` |
 
 ```toml
@@ -153,7 +153,7 @@ its configuration, and `docs/site.sh pages` works without the films.
 | `docs/site.sh request` | ask Cloudflare for a [preview](#preview-on-request) of the current commit |
 
 On the host the build brings its own FFmpeg and browser and installs the tools of the project's `mise.toml`. On your machine
-it does so if [mise](https://mise.jdx.dev/) is there; without it, have Node.js and FFmpeg on `PATH`. A film built on your
+it does so if [mise](https://mise.jdx.dev/) is there; without it, have Bun and FFmpeg on `PATH`. A film built on your
 machine starts from your own last one, not from the published one.
 
 A film larger than 25 MiB fails the build, because Cloudflare refuses it.
@@ -247,7 +247,7 @@ of the site to it.
 
 Nothing of it is copied here. The skills and the npm package must be the same release. To move to another one, change
 `ref` and `sha` in [the Claude marketplace](../../.claude-plugin/marketplace.json), the version in the starter's
-`package.json` (then `npm install --package-lock-only` there) and the two versions in this README. To use a fork, change
+`package.json` (then `bun install --lockfile-only` there) and the two versions in this README. To use a fork, change
 `url` in the same marketplace entry and the repository in the Codex command, and put the fork's package in the
 starter's `package.json`. A film keeps its release until its own `package.json` changes.
 

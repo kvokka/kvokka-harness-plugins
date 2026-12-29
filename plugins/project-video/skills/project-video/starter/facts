@@ -1,6 +1,6 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Prints every value the film shows and can go stale, as one JSON object. A scene takes "files" by declaring the
-// variable fact_files; `npm run facts` then fills it in. A value that cannot be collected must fail the script: never
+// variable fact_files; `bun run facts` then fills it in. A value that cannot be collected must fail the script: never
 // print a default for it.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
