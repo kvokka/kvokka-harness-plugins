@@ -9,8 +9,6 @@ marketplace and enable the ones a session needs. They also run under
 |---|---|
 | [before-after](plugins/before-after/README.md) | capture a terminal command or a browser scenario on two commits as local PNGs |
 | [user-report](plugins/user-report/README.md) | a T3 Code fork chooses when to report and runs comparisons with [before-after](plugins/user-report/README.md#install-both-plugins) |
-| [dcg](plugins/dcg/README.md) | every shell command goes through `dcg` (destructive_command_guard) before it runs |
-| [context-budget](plugins/context-budget/README.md) | past a soft context limit the agent wraps up; past a hard one the session stops, its state in a file |
 | [gate-guard](plugins/gate-guard/README.md) | the gate, a whole suite and the linter stay the gate's: an agent runs tests by a filter |
 | [decision-form](plugins/decision-form/README.md) | a form in clients that render MCP Apps. Each row shows a recommended answer and opens to the question, context and options |
 | [grill-me-gently](plugins/grill-me-gently/README.md) | the grill-me interview with each round as a decision-form |
@@ -32,10 +30,9 @@ a tool fails and names the command.
 | `uv`, Git, Chromium | [before-after](plugins/before-after/README.md#setup) | `mise use -g uv`, system Git and the skill's browser setup |
 | Node.js, T3 Code | user-report | `mise use -g node@24` and the [T3 CLI](https://github.com/pingdotgg/t3code) |
 | Node.js, `uv`, FFmpeg | [project-video](plugins/project-video/README.md#install) | `mise use -g node@24 uv ffmpeg` |
-| `jq` | context-budget, warm-worktrees, gate-guard | `mise use -g jq` |
-| `dcg` | dcg | `mise use -g github:Dicklesworthstone/destructive_command_guard` |
+| `jq` | warm-worktrees, gate-guard | `mise use -g jq` |
 | `python3` | writer-guard, decision-form, session-hold | `mise use -g python` |
-| `git` | context-budget, warm-worktrees, gate-guard | the system's package manager (mise has no `git`) |
+| `git` | warm-worktrees, gate-guard | the system's package manager (mise has no `git`) |
 
 ## Install
 
@@ -43,32 +40,32 @@ a tool fails and names the command.
 
 ```sh
 claude plugin marketplace add kvokka/kvokka-harness-plugins
-claude plugin install dcg@kvokka-harness-plugins     # and so on, one per plugin
+claude plugin install session-hold@kvokka-harness-plugins     # and so on, one per plugin
 ```
 
 A plugin installed this way is on in every session. To turn it on for some sessions only, disable it at user scope
 and enable it in the settings of those sessions:
 
 ```sh
-claude plugin disable context-budget@kvokka-harness-plugins
-claude --settings '{"enabledPlugins":{"context-budget@kvokka-harness-plugins":true}}'
+claude plugin disable session-hold@kvokka-harness-plugins
+claude --settings '{"enabledPlugins":{"session-hold@kvokka-harness-plugins":true}}'
 ```
 
 `claude plugin install --scope project` enables a plugin for one repository instead. To try a plugin of a local
-checkout without installing it: `claude --plugin-dir ~/src/kvokka-harness-plugins/plugins/dcg` (repeat
+checkout without installing it: `claude --plugin-dir ~/src/kvokka-harness-plugins/plugins/session-hold` (repeat
 `--plugin-dir` per plugin).
 
 ### Codex
 
 ```sh
 codex plugin marketplace add kvokka/kvokka-harness-plugins
-codex plugin add dcg@kvokka-harness-plugins          # and so on, one per plugin
+codex plugin add session-hold@kvokka-harness-plugins          # and so on, one per plugin
 ```
 
 This enables each plugin in `$CODEX_HOME/config.toml`:
 
 ```toml
-[plugins."dcg@kvokka-harness-plugins"]
+[plugins."session-hold@kvokka-harness-plugins"]
 enabled = true
 ```
 
@@ -82,19 +79,7 @@ even if the command stayed the same.
 ### Settings
 
 The plugins read environment variables, listed in each plugin's README. Set them the usual way: in the shell that
-starts the harness (`CONTEXT_BUDGET_SOFT=200000 claude`), or for Claude in the `env` of its settings.
-
-The harness controls when it compacts the context. To let Codex compact before the default hard limit of
-460000 tokens, set `model_auto_compact_token_limit = 420000`. To have context-budget stop the session first,
-the examples below set compaction at about 600000 tokens.
-
-- Claude: `autoCompactWindow` 633000 in its settings, or `claude --settings '{"autoCompactWindow":633000}'`. Claude
-  compacts at the window less 33000 tokens (20000 kept for the answer, 13000 for the summary), and caps the window
-  at the model's own.
-- Codex: `model_auto_compact_token_limit = 600000` in `config.toml`, or `codex -c
-  model_auto_compact_token_limit=600000`.
-
-See [context-budget](plugins/context-budget/README.md#settings) for how the two limits meet.
+starts the harness (`SESSION_HOLD_DIR=/var/lib/watcher claude`), or for Claude in the `env` of its settings.
 
 ## Using with T3 Code
 
@@ -115,11 +100,10 @@ A Claude instance. With the plugins installed and disabled at user scope (above)
       "displayName": "Claude coder",
       "enabled": true,
       "config": {
-        "launchArgs": "--settings '{\"enabledPlugins\":{\"context-budget@kvokka-harness-plugins\":true},\"autoCompactWindow\":633000}'"
+        "launchArgs": "--settings '{\"enabledPlugins\":{\"session-hold@kvokka-harness-plugins\":true}}'"
       },
       "environment": [
-        { "name": "CONTEXT_BUDGET_SOFT", "value": "300000" },
-        { "name": "CONTEXT_BUDGET_HARD", "value": "460000" }
+        { "name": "SESSION_HOLD_DIR", "value": "/var/lib/watcher" }
       ]
     }
   }
@@ -137,12 +121,10 @@ and use it for [plugin installation and hook review](#codex).
       "displayName": "Codex coder",
       "enabled": true,
       "config": {
-        "homePath": "/home/<you>/.t3/codex-coder",
-        "launchArgs": "-c model_auto_compact_token_limit=600000"
+        "homePath": "/home/<you>/.t3/codex-coder"
       },
       "environment": [
-        { "name": "CONTEXT_BUDGET_SOFT", "value": "300000" },
-        { "name": "CONTEXT_BUDGET_HARD", "value": "460000" }
+        { "name": "SESSION_HOLD_DIR", "value": "/var/lib/watcher" }
       ]
     }
   }

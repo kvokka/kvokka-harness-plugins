@@ -16,16 +16,6 @@
       "description": "Prepare a report in a T3 Code fork and show it in the main chat."
     },
     {
-      "name": "dcg",
-      "source": "./plugins/dcg",
-      "description": "Every shell command of a session goes through dcg (destructive_command_guard) before it runs."
-    },
-    {
-      "name": "context-budget",
-      "source": "./plugins/context-budget",
-      "description": "Bounds the context of a session: past a soft limit the agent wraps up, past a hard limit the session stops."
-    },
-    {
       "name": "warm-worktrees",
       "source": "./plugins/warm-worktrees",
       "description": "A subagent's worktree goes beside T3's worktrees, with a copy-on-write clone of the cargo build of the session's checkout."
