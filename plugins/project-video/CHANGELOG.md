@@ -1,0 +1,48 @@
+# Changelog
+
+## 0.4.0
+
+- Run on Bun 1.5 instead of Node.js and npm. To move a project that has a film or a documentation site:
+  1. in the directory of each film and in `docs/`, run `bun install`, which takes the versions over from
+     `package-lock.json`, commit `bun.lock` and delete `package-lock.json`;
+  2. in the `package.json` of each film, take the `scripts` of the [starter](skills/project-video/starter/package.json)
+     and keep your commit in `update`;
+  3. change the first line of a `facts` script written for Node.js to `#!/usr/bin/env bun`;
+  4. replace Node.js with Bun under `[tools]` in `mise.toml`.
+
+  The first update after that renders every scene.
+
+## 0.3.1
+
+- Refuse to render when the browser draws no text. Without a system font a film had no words at all, and the build passed.
+- Leave `film.mp4` and `film.lock.json` of a new film out of Git, because the documentation site keeps them.
+- Refuse a build when `docs/site.sh` and a film name different commits of the plugin. The README has the rule with which
+  Renovate updates both.
+- Say that the result of `docs/site.sh request` appears among the checks of an open pull request alone.
+
+## 0.3.0
+
+- Ask Cloudflare for a preview of the current commit with `docs/site.sh request`. The steps for Cloudflare now keep pushes to
+  other branches from using up the build minutes, and close a private site before its first build.
+- Take the project's name in a new film from the heading of `README.md`. On a build machine the film showed the name of the
+  checkout's directory.
+
+## 0.2.1
+
+- Build a site on Cloudflare without the tools that its image asks for in its home and its variables. One of them failed the
+  build.
+- Publish a site in time zones where it is still yesterday.
+- Play films in Safari: a small worker sends the parts of a film that the browser asks for.
+- Turn on the addresses of the site and of its preview with the deployment.
+
+## 0.2.0
+
+- Build a project's documentation site with its films and publish it on Cloudflare or GitHub Pages. The site keeps the
+  rendered films, and each build takes the last ones from there and renders only the scenes that changed.
+
+## 0.1.0
+
+- Plan a film about a project with the user: three storylines, a sheet of numbered sketches, a draft with sound. HyperFrames
+  v0.10.79 renders it, and its skills are a dependency.
+- Update a film with one command that a project pins to a commit. It renders only the scenes whose picture changed, takes
+  the rest from the last film without encoding again, and keeps the last film when anything fails.

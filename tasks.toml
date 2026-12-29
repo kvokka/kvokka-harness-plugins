@@ -1,0 +1,3 @@
+[check]
+description = "Install the browser of before-after and run every test"
+run = ["plugins/before-after/skills/before-after/scripts/before-after install", "tests/run"]
