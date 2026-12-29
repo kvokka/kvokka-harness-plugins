@@ -132,10 +132,9 @@ and use it for [plugin installation and hook review](#codex).
 
 ## Development
 
-The rules for agents working on this repository are in [AGENTS.md](AGENTS.md). `tests/run` runs the tests;
-CI runs it on each push.
+The rules for agents working on this repository are in [AGENTS.md](AGENTS.md). `mise install` installs what the tests and
+the hooks need, and `mise exec -- tests/run` runs the tests. CI runs them on each push.
 
-[hk](https://hk.jdx.dev) runs the Git hooks: the global ones of
-[kvokka/dotfiles](https://github.com/kvokka/dotfiles#git-hooks), `shellcheck` among them, and the ones of
-[hk.pkl](hk.pkl). `hk check --all` runs both sets over the whole tree. CI does the same when a pull request opens or
-leaves draft, and on `main`. A comment on the pull request lists the known vulnerabilities of the tools and actions.
+[hk](https://hk.jdx.dev) runs the Git hooks of [hk.pkl](hk.pkl), over the whole tree with `mise exec -- hk check --all`.
+A machine can add the global ones of [kvokka/dotfiles](https://github.com/kvokka/dotfiles#git-hooks), `shellcheck` among
+them. CI runs both sets when a pull request opens or leaves draft, and on `main`. A comment on the pull request lists the known vulnerabilities of the tools and actions.
