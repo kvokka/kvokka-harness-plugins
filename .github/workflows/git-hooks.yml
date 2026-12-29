@@ -8,4 +8,4 @@ permissions:
   contents: read
 jobs:
   hooks:
-    uses: kvokka/gh-workflows/.github/workflows/git-hooks.yml@5730564ef321d8b8e01d8d0f46a0210c03875359 # main
+    uses: kvokka/gh-workflows/.github/workflows/git-hooks.yml@23b8f7bf2b44e506f545fc09fe2d7e72407d228d # main
