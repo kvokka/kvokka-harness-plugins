@@ -21,11 +21,6 @@
       "description": "Every shell command of a session goes through dcg (destructive_command_guard) before it runs."
     },
     {
-      "name": "shell-tools",
-      "source": "./plugins/shell-tools",
-      "description": "Tells each agent and subagent to search code with rg and ast-grep and to read JSON with toon."
-    },
-    {
       "name": "context-budget",
       "source": "./plugins/context-budget",
       "description": "Bounds the context of a session: past a soft limit the agent wraps up, past a hard limit the session stops."
