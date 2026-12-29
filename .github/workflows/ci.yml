@@ -1,14 +1,18 @@
 name: ci
 on:
-  push:
-    branches: [main]
   pull_request:
+    types: [opened, ready_for_review]
+permissions:
+  contents: read
 jobs:
   test:
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: jdx/mise-action@v5.8.0
-      - run: mise exec -- plugins/before-after/skills/before-after/scripts/before-after install
-      - run: mise exec -- tests/run
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: kvokka/gh-workflows/.github/actions/setup-checks@v0.1.0
+      - uses: kvokka/gh-workflows/.github/actions/checks@v0.1.0

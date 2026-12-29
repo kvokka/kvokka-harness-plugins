@@ -16,8 +16,8 @@ marketplace and enable the ones a session needs. They also run under
 | [project-video](plugins/project-video/README.md) | plan a film about a project with the agent; an update renders only the scenes that changed |
 | [warm-worktrees](plugins/warm-worktrees/README.md) | a Claude subagent's worktree goes beside T3's, with a copy-on-write clone of the cargo build |
 
-Each plugin's README says what the host needs and which environment variables it reads. The versions are in
-[CHANGELOG.md](CHANGELOG.md).
+Each plugin's README says what the host needs and which environment variables it reads. Its `CHANGELOG.md` and the
+[releases](https://github.com/kvokka/kvokka-harness-plugins/releases) list its versions.
 
 ## Tools
 
@@ -133,8 +133,9 @@ and use it for [plugin installation and hook review](#codex).
 ## Development
 
 The rules for agents working on this repository are in [AGENTS.md](AGENTS.md). `mise install` installs what the tests and
-the hooks need, and `mise exec -- tests/run` runs the tests. CI runs them on each push.
+the hooks need, and `mise run check` runs the tests. CI runs them when a pull request opens or leaves draft, and before a
+release.
 
 [hk](https://hk.jdx.dev) runs the Git hooks of [hk.pkl](hk.pkl), over the whole tree with `mise exec -- hk check --all`.
 A machine can add the global ones of [kvokka/dotfiles](https://github.com/kvokka/dotfiles#git-hooks), `shellcheck` among
-them. CI runs both sets when a pull request opens or leaves draft, and on `main`. A comment on the pull request lists the known vulnerabilities of the tools and actions.
+them. CI runs both sets when a pull request opens or leaves draft. A comment on the pull request lists the known vulnerabilities of the tools and actions.

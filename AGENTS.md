@@ -12,7 +12,8 @@ plugins/<name>/.claude-plugin/plugin.json  Claude manifest and any Claude-only h
 plugins/<name>/.codex-plugin/plugin.json   Codex manifest (needs "interface": {"displayName": ...})
 plugins/<name>/hooks/hooks.json            hooks of both harnesses; commands use ${CLAUDE_PLUGIN_ROOT}
 plugins/<name>/...                         scripts, prompts, skills
-hk.pkl, mise.toml                          the Git hooks of this repository alone and the tools they need
+hk.pkl, mise.toml, tasks.toml              the Git hooks of this repository alone, its tools and its tasks
+release-please-config.json                 every plugin, for the release pull request
 tests/run                                  the test runner; tests/<name>.sh and tests/*.py are its tests
 ```
 
@@ -45,12 +46,26 @@ tests/run                                  the test runner; tests/<name>.sh and 
   stdin and answer in a form both harnesses accept; where they differ (Codex rejects `continue` on `PreToolUse`), the
   script tells them apart by the input (`turn_id` is Codex's).
 - Test a hook by feeding it JSON on stdin; never run live models (`claude -p`, `codex exec`, T3 threads).
-- Run `mise exec -- tests/run` and `mise exec -- hk check --all` before handing work over. The second runs the hooks of
+- Run `mise run check` and `mise exec -- hk check --all` before handing work over. The second runs the hooks of
   `hk.pkl`. CI and some machines add the global ones of [kvokka/dotfiles](https://github.com/kvokka/dotfiles#git-hooks),
   `shellcheck` among them. If Git has no `core.hooksPath`, run `mise exec -- hk install` once.
 - `mise.toml` declares every program that a test, a hook or a script of this repository calls, even if the global hooks
   bring it too. Nothing here depends on the dotfiles of a machine.
-- A change to a plugin bumps its SemVer in both manifests (they always agree) and adds an entry to its section of
-  `CHANGELOG.md`. Any change to a plugin's files makes Codex see its hooks as modified, so they need trust again.
+- Never edit a version or a `CHANGELOG.md`: [the release](#releases) writes both. Any change to a plugin's files makes
+  Codex see its hooks as modified, so they need trust again.
 - Docs describe how things work now: no history. No absolute paths of anyone's machine (use `~`).
 - Commits are small, atomic, with Conventional Commit subjects.
+
+## Releases
+
+The [shared workflow](https://github.com/kvokka/gh-workflows#releases) keeps one release pull request open for all plugins.
+It raises the version of each plugin whose files changed, in both manifests, and adds the commits to the plugin's
+`CHANGELOG.md`. Merging it publishes a release per plugin, such as `gate-guard-v0.1.1`. Only the owner decides on that merge.
+
+- Merge every pull request with [squash](https://github.com/kvokka/gh-workflows#merge-with-squash). After an ordinary merge, the
+  changelog has a change twice or misses it.
+- The title of the squashed commit becomes the entry, so write the title of the pull request, or of its only commit, for the
+  users of the plugin. It counts for each plugin the pull request touches. Give plugins that need different entries separate
+  pull requests.
+- For a new plugin, start both manifests and `.release-please-manifest.json` at `0.0.0` and add it to
+  `release-please-config.json`. The first `feat` releases it as 0.1.0.

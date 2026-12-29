@@ -1,0 +1,35 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "simple",
+  "initial-version": "0.1.0",
+  "bump-minor-pre-major": true,
+  "draft": true,
+  "bootstrap-sha": "7ae3a96e54d0486c957d71304caafddd6f653046",
+  "changelog-sections": [
+    { "type": "feat", "section": "Added" },
+    { "type": "perf", "section": "Changed" },
+    { "type": "revert", "section": "Changed" },
+    { "type": "fix", "section": "Fixed" },
+    { "type": "docs", "section": "Internal" },
+    { "type": "style", "section": "Internal" },
+    { "type": "refactor", "section": "Internal" },
+    { "type": "test", "section": "Internal" },
+    { "type": "build", "section": "Internal" },
+    { "type": "ci", "section": "Internal" },
+    { "type": "chore", "section": "Internal" }
+  ],
+  "extra-files": [
+    { "type": "json", "path": ".claude-plugin/plugin.json", "jsonpath": "$.version" },
+    { "type": "json", "path": ".codex-plugin/plugin.json", "jsonpath": "$.version" }
+  ],
+  "packages": {
+    "plugins/before-after": { "component": "before-after" },
+    "plugins/decision-form": { "component": "decision-form" },
+    "plugins/gate-guard": { "component": "gate-guard" },
+    "plugins/grill-me-gently": { "component": "grill-me-gently" },
+    "plugins/project-video": { "component": "project-video" },
+    "plugins/session-hold": { "component": "session-hold" },
+    "plugins/user-report": { "component": "user-report" },
+    "plugins/warm-worktrees": { "component": "warm-worktrees" }
+  }
+}
