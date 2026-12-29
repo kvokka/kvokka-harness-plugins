@@ -192,6 +192,10 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## writer-guard
 
+### Removed
+
+- Remove the plugin and its hook from both marketplaces. A `.writer-guard` file in a project no longer has any effect.
+
 ### 0.1.1
 
 - Reserve the book's landing page (`docs/index.md`) for the writer alongside `docs/SUMMARY.md`.
