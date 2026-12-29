@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/kvokka/kvokka-harness-plugins/compare/user-report-v0.8.0...user-report-v0.8.1) (2026-12-29)
+
+
+### Internal
+
+* Release each plugin through one release pull request ([#46](https://github.com/kvokka/kvokka-harness-plugins/issues/46)) ([b46e8c4](https://github.com/kvokka/kvokka-harness-plugins/commit/b46e8c4813d30c77f929e5833177c8ae7a720522))
+
 ## 0.8.0
 
 - Run on Bun 1.5 instead of Node.js. Put `bun` on the provider's PATH before the update, then approve the hooks again in

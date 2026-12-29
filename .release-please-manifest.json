@@ -1,10 +1,10 @@
 {
-  "plugins/before-after": "0.1.1",
-  "plugins/decision-form": "0.2.4",
-  "plugins/gate-guard": "0.1.0",
-  "plugins/grill-me-gently": "0.2.0",
-  "plugins/project-video": "0.4.0",
-  "plugins/session-hold": "0.1.0",
-  "plugins/user-report": "0.8.0",
-  "plugins/warm-worktrees": "0.1.0"
+  "plugins/before-after": "0.1.2",
+  "plugins/decision-form": "0.2.5",
+  "plugins/gate-guard": "0.1.1",
+  "plugins/grill-me-gently": "0.2.1",
+  "plugins/project-video": "0.4.1",
+  "plugins/session-hold": "0.1.1",
+  "plugins/user-report": "0.8.1",
+  "plugins/warm-worktrees": "0.1.1"
 }

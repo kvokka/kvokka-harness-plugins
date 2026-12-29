@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.1](https://github.com/kvokka/kvokka-harness-plugins/compare/project-video-v0.4.0...project-video-v0.4.1) (2026-12-29)
+
+
+### Internal
+
+* **deps:** update hyperframes to v0.10.81 ([#42](https://github.com/kvokka/kvokka-harness-plugins/issues/42)) ([d5dbf2c](https://github.com/kvokka/kvokka-harness-plugins/commit/d5dbf2cf5edc5ca960b12eae577e12e5d4f9296e))
+* Release each plugin through one release pull request ([#46](https://github.com/kvokka/kvokka-harness-plugins/issues/46)) ([b46e8c4](https://github.com/kvokka/kvokka-harness-plugins/commit/b46e8c4813d30c77f929e5833177c8ae7a720522))
+
 ## 0.4.0
 
 - Run on Bun 1.5 instead of Node.js and npm. To move a project that has a film or a documentation site:
