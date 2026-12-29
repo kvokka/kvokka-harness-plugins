@@ -209,6 +209,10 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## dcg
 
+### Removed
+
+- Remove the plugin and its hook from both marketplaces.
+
 ### 0.1.1
 
 - A missing `dcg` is reported with the `mise use -g` command that installs it.
@@ -253,6 +257,11 @@ Each plugin has its own version; its section lists its releases, newest first.
   subjects aside; the session start gives the agent an example subject.
 
 ## context-budget
+
+### Removed
+
+- Remove the plugin from both marketplaces. Set the limit in the harness: `autoCompactWindow` in Claude,
+  `model_context_window` in Codex.
 
 ### 0.2.0
 
