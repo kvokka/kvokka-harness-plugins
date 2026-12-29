@@ -26,11 +26,6 @@
       "description": "The gate, a whole suite and the linter stay the gate's: an agent runs tests by a filter."
     },
     {
-      "name": "writer-guard",
-      "source": "./plugins/writer-guard",
-      "description": "Reserve direct edits to public documentation for the writer subagent in projects that opt in."
-    },
-    {
       "name": "decision-form",
       "source": "./plugins/decision-form",
       "description": "An agent puts its decisions to the user as a form: each shows the recommended answer and opens to the others."
