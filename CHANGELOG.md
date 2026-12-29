@@ -220,6 +220,11 @@ Each plugin has its own version; its section lists its releases, newest first.
 
 ## shell-tools
 
+### Removed
+
+- Remove the plugin from both marketplaces. The startup index of
+  [engineering-principles](https://github.com/kvokka/engineering-principles) lists the installed programs instead.
+
 ### 0.1.1
 
 - A missing `jq` is reported with `mise use -g jq`; the README names the mise command of each tool.
