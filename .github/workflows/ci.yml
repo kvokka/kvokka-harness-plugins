@@ -9,7 +9,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg jq shellcheck
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg jq
       - uses: actions/setup-node@v6
         with:
           node-version: 24

@@ -12,6 +12,7 @@ plugins/<name>/.claude-plugin/plugin.json  Claude manifest and any Claude-only h
 plugins/<name>/.codex-plugin/plugin.json   Codex manifest (needs "interface": {"displayName": ...})
 plugins/<name>/hooks/hooks.json            hooks of both harnesses; commands use ${CLAUDE_PLUGIN_ROOT}
 plugins/<name>/...                         scripts, prompts, skills
+hk.pkl, mise.toml                          the Git hooks of this repository alone and the tools they need
 tests/run                                  the test runner; tests/<name>.sh and tests/*.py are its tests
 ```
 
@@ -33,7 +34,7 @@ tests/run                                  the test runner; tests/<name>.sh and 
 9. No script edits the config of T3 or of a harness. Setup is README snippets, including the env variables needed.
 10. No `doctor` and no version checks: a hook that misses a tool fails with a clear reason.
 11. Less code is better; no stubs, no code "for later".
-12. The product is in English. Tests live in `tests/`; CI runs them and `shellcheck`.
+12. The product is in English. Tests live in `tests/`; CI runs them and the Git hooks.
 13. A plugin is general-purpose: it carries no name or rule of a particular project or workflow and takes its
     settings from where it is called (the project's root, the profile that enables it). Prefer a reusable plugin to
     a single-purpose one when the abstraction is cheap: the next use is then a setting, not another plugin.
@@ -44,7 +45,9 @@ tests/run                                  the test runner; tests/<name>.sh and 
   stdin and answer in a form both harnesses accept; where they differ (Codex rejects `continue` on `PreToolUse`), the
   script tells them apart by the input (`turn_id` is Codex's).
 - Test a hook by feeding it JSON on stdin; never run live models (`claude -p`, `codex exec`, T3 threads).
-- Run `tests/run` and `shellcheck` over every script before handing work over.
+- Run `tests/run` and `hk check --all` before handing work over. The second runs the global hooks of
+  [kvokka/dotfiles](https://github.com/kvokka/dotfiles#git-hooks), `shellcheck` among them, and the ones of `hk.pkl`.
+  Never copy a global hook or its tool into this repository.
 - A change to a plugin bumps its SemVer in both manifests (they always agree) and adds an entry to its section of
   `CHANGELOG.md`. Any change to a plugin's files makes Codex see its hooks as modified, so they need trust again.
 - Docs describe how things work now: no history. No absolute paths of anyone's machine (use `~`).

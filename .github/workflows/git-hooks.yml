@@ -1,0 +1,11 @@
+name: Git hooks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  hooks:
+    uses: kvokka/gh-workflows/.github/workflows/git-hooks.yml@c2054f557084bc84a0c103b02beef7e433d4188d

@@ -1,0 +1,3 @@
+# What the steps of hk.pkl need and the global tools of https://github.com/kvokka/dotfiles lack.
+[tools]
+jq = "1.8"
