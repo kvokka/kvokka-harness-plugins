@@ -1,0 +1,25 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>kvokka/gh-workflows"],
+  "packageRules": [
+    {
+      "description": "The skills and the npm package of HyperFrames must be the same release",
+      "matchPackageNames": ["hyperframes", "heygen-com/hyperframes"],
+      "groupName": "hyperframes"
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "The release of HyperFrames in the Claude marketplace and in the README of project-video",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.claude-plugin/marketplace\\.json$/", "/^plugins/project-video/README\\.md$/"],
+      "matchStrings": [
+        "\"ref\": \"(?<currentValue>v[0-9.]+)\",\\s+\"sha\": \"(?<currentDigest>[a-f0-9]{40})\"",
+        "heygen-com/hyperframes --ref (?<currentValue>v[0-9.]+)",
+        "\\| Release \\| (?<currentValue>v[0-9.]+), commit `(?<currentDigest>[a-f0-9]{40})`"
+      ],
+      "depNameTemplate": "heygen-com/hyperframes",
+      "datasourceTemplate": "github-tags"
+    }
+  ]
+}
