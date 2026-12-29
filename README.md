@@ -138,4 +138,4 @@ CI runs it on each push.
 [hk](https://hk.jdx.dev) runs the Git hooks: the global ones of
 [kvokka/dotfiles](https://github.com/kvokka/dotfiles#git-hooks), `shellcheck` among them, and the ones of
 [hk.pkl](hk.pkl). `hk check --all` runs both sets over the whole tree. CI does the same when a pull request opens or
-leaves draft, and on `main`.
+leaves draft, and on `main`. A comment on the pull request lists the known vulnerabilities of the tools and actions.
