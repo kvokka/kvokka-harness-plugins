@@ -51,8 +51,8 @@
         "source": "git-subdir",
         "url": "https://github.com/heygen-com/hyperframes.git",
         "path": "skills",
-        "ref": "v0.10.79",
-        "sha": "dab047359998ab4202982707096d40d4f28e1cd0"
+        "ref": "v0.10.81",
+        "sha": "c2ec3b856c6d822a892b0734c713e5dbca4a4605"
       },
       "description": "HyperFrames' own skills at the release that project-video is tested with.",
       "homepage": "https://hyperframes.heygen.com",
