@@ -41,6 +41,11 @@
       "description": "A watcher outside the session leaves it a note, or holds it: until released, its shell commands may only list and delete files."
     },
     {
+      "name": "short-output",
+      "source": "./plugins/short-output",
+      "description": "Keep long shell logs in private files and show excerpts with diagnostics."
+    },
+    {
       "name": "project-video",
       "source": "./plugins/project-video",
       "description": "Plan a film about a project with an agent, build it with HyperFrames and keep it current: an update renders only the scenes that changed."

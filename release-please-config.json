@@ -29,6 +29,7 @@
     "plugins/grill-me-gently": { "component": "grill-me-gently" },
     "plugins/project-video": { "component": "project-video" },
     "plugins/session-hold": { "component": "session-hold" },
+    "plugins/short-output": { "component": "short-output" },
     "plugins/user-report": { "component": "user-report" },
     "plugins/warm-worktrees": { "component": "warm-worktrees" }
   }

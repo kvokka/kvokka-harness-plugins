@@ -5,6 +5,7 @@
   "plugins/grill-me-gently": "0.2.1",
   "plugins/project-video": "0.4.1",
   "plugins/session-hold": "0.1.1",
+  "plugins/short-output": "0.0.0",
   "plugins/user-report": "0.8.1",
   "plugins/warm-worktrees": "0.1.1"
 }

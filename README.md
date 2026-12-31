@@ -13,6 +13,7 @@ marketplace and enable the ones a session needs. They also run under
 | [decision-form](plugins/decision-form/README.md) | a form in clients that render MCP Apps. Each row shows a recommended answer and opens to the question, context and options |
 | [grill-me-gently](plugins/grill-me-gently/README.md) | the grill-me interview with each round as a decision-form |
 | [session-hold](plugins/session-hold/README.md) | a watcher outside the session leaves it a note, or holds it to commands that list and delete files |
+| [short-output](plugins/short-output/README.md) | preview long shell logs and keep the full output in private files |
 | [project-video](plugins/project-video/README.md) | plan a film about a project with the agent; an update renders only the scenes that changed |
 | [warm-worktrees](plugins/warm-worktrees/README.md) | a Claude subagent's worktree goes beside T3's, with a copy-on-write clone of the cargo build |
 
@@ -30,7 +31,8 @@ a tool fails and names the command.
 | Bun, T3 Code | user-report | `mise use -g bun@1.5` and the [T3 CLI](https://github.com/pingdotgg/t3code) |
 | Bun, `uv`, FFmpeg | [project-video](plugins/project-video/README.md#install) | `mise use -g bun@1.5 uv ffmpeg` |
 | `jq` | warm-worktrees, gate-guard | `mise use -g jq` |
-| `python3` | decision-form, session-hold | `mise use -g python` |
+| `python3` | decision-form, session-hold, short-output | `mise use -g python` |
+| Bash | short-output | the system's package manager |
 | `git` | warm-worktrees, gate-guard | the system's package manager (mise has no `git`) |
 
 ## Install

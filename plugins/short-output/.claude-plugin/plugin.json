@@ -1,0 +1,22 @@
+{
+  "name": "short-output",
+  "version": "0.0.0",
+  "description": "Keep long shell logs in private files and show excerpts with diagnostics.",
+  "author": {
+    "name": "kvokka"
+  },
+  "license": "MIT",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "^(Bash|mcp__.+__.+)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -B \"${CLAUDE_PLUGIN_ROOT}/hooks/limit.py\""
+          }
+        ]
+      }
+    ]
+  }
+}
