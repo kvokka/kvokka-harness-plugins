@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.0](https://github.com/kvokka/kvokka-harness-plugins/compare/before-after-v0.1.2...before-after-v0.2.0) (2027-01-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* This replaces the automatic T3 fork, report panel, prompt overrides and mascot with one answer from the main agent. The hook needs Python 3.11 or newer.
+
+### Added
+
+* Retire user-report and show before-after images inline ([#53](https://github.com/kvokka/kvokka-harness-plugins/issues/53)) ([fd10e32](https://github.com/kvokka/kvokka-harness-plugins/commit/fd10e32d1aba8811f72b613484afbc1b9e5bc22b))
+
 ## [0.1.2](https://github.com/kvokka/kvokka-harness-plugins/compare/before-after-v0.1.1...before-after-v0.1.2) (2026-12-29)
 
 
