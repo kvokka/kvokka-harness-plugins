@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0](https://github.com/kvokka/kvokka-harness-plugins/compare/project-video-v0.4.1...project-video-v0.5.0) (2027-01-01)
+
+
+### Added
+
+* Load HyperFrames guides only when a film needs them ([#52](https://github.com/kvokka/kvokka-harness-plugins/issues/52)) ([74b8bf7](https://github.com/kvokka/kvokka-harness-plugins/commit/74b8bf79918af1b4b0d7d6e0ec3763b6e02504ed))
+
+
+### Internal
+
+* **deps:** update dependency @fontsource/inter to v6.0.2 ([#50](https://github.com/kvokka/kvokka-harness-plugins/issues/50)) ([eb4bc2d](https://github.com/kvokka/kvokka-harness-plugins/commit/eb4bc2dfc6e58cb2322e0e5a629f739dd092d48e))
+* **deps:** update dependency gsap to v3.15.1 ([#39](https://github.com/kvokka/kvokka-harness-plugins/issues/39)) ([5ce9357](https://github.com/kvokka/kvokka-harness-plugins/commit/5ce9357fe97335232ff5c6de132e593f88bea9b4))
+
 ## [0.4.1](https://github.com/kvokka/kvokka-harness-plugins/compare/project-video-v0.4.0...project-video-v0.4.1) (2026-12-29)
 
 
