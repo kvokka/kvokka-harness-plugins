@@ -44,25 +44,6 @@
       "name": "project-video",
       "source": "./plugins/project-video",
       "description": "Plan a film about a project with an agent, build it with HyperFrames and keep it current: an update renders only the scenes that changed."
-    },
-    {
-      "name": "hyperframes",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/heygen-com/hyperframes.git",
-        "path": "skills",
-        "ref": "v0.10.81",
-        "sha": "c2ec3b856c6d822a892b0734c713e5dbca4a4605"
-      },
-      "description": "HyperFrames' own skills at the release that project-video is tested with.",
-      "homepage": "https://hyperframes.heygen.com",
-      "license": "Apache-2.0",
-      "skills": [
-        "./hyperframes",
-        "./hyperframes-cli",
-        "./hyperframes-registry",
-        "./media-use"
-      ]
     }
   ]
 }
