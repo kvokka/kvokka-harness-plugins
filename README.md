@@ -12,7 +12,6 @@ marketplace and enable the ones a session needs. They also run under
 | [gate-guard](plugins/gate-guard/README.md) | the gate, a whole suite and the linter stay the gate's: an agent runs tests by a filter |
 | [decision-form](plugins/decision-form/README.md) | a form in clients that render MCP Apps. Each row shows a recommended answer and opens to the question, context and options |
 | [grill-me-gently](plugins/grill-me-gently/README.md) | the grill-me interview with each round as a decision-form |
-| [session-hold](plugins/session-hold/README.md) | a watcher outside the session leaves it a note, or holds it to commands that list and delete files |
 | [project-video](plugins/project-video/README.md) | plan a film about a project with the agent; an update renders only the scenes that changed |
 | [warm-worktrees](plugins/warm-worktrees/README.md) | a Claude subagent's worktree goes beside T3's, with a copy-on-write clone of the cargo build |
 
@@ -30,7 +29,7 @@ a tool fails and names the command.
 | Bun, T3 Code | user-report | `mise use -g bun@1.5` and the [T3 CLI](https://github.com/pingdotgg/t3code) |
 | Bun, `uv`, FFmpeg | [project-video](plugins/project-video/README.md#install) | `mise use -g bun@1.5 uv ffmpeg` |
 | `jq` | warm-worktrees, gate-guard | `mise use -g jq` |
-| `python3` | decision-form, session-hold | `mise use -g python` |
+| `python3` | decision-form | `mise use -g python` |
 | `git` | warm-worktrees, gate-guard | the system's package manager (mise has no `git`) |
 
 ## Install
@@ -39,32 +38,32 @@ a tool fails and names the command.
 
 ```sh
 claude plugin marketplace add kvokka/kvokka-harness-plugins
-claude plugin install session-hold@kvokka-harness-plugins     # and so on, one per plugin
+claude plugin install gate-guard@kvokka-harness-plugins     # and so on, one per plugin
 ```
 
 A plugin installed this way is on in every session. To turn it on for some sessions only, disable it at user scope
 and enable it in the settings of those sessions:
 
 ```sh
-claude plugin disable session-hold@kvokka-harness-plugins
-claude --settings '{"enabledPlugins":{"session-hold@kvokka-harness-plugins":true}}'
+claude plugin disable gate-guard@kvokka-harness-plugins
+claude --settings '{"enabledPlugins":{"gate-guard@kvokka-harness-plugins":true}}'
 ```
 
 `claude plugin install --scope project` enables a plugin for one repository instead. To try a plugin of a local
-checkout without installing it: `claude --plugin-dir ~/src/kvokka-harness-plugins/plugins/session-hold` (repeat
+checkout without installing it: `claude --plugin-dir ~/src/kvokka-harness-plugins/plugins/gate-guard` (repeat
 `--plugin-dir` per plugin).
 
 ### Codex
 
 ```sh
 codex plugin marketplace add kvokka/kvokka-harness-plugins
-codex plugin add session-hold@kvokka-harness-plugins          # and so on, one per plugin
+codex plugin add gate-guard@kvokka-harness-plugins          # and so on, one per plugin
 ```
 
 This enables each plugin in `$CODEX_HOME/config.toml`:
 
 ```toml
-[plugins."session-hold@kvokka-harness-plugins"]
+[plugins."gate-guard@kvokka-harness-plugins"]
 enabled = true
 ```
 
@@ -78,7 +77,7 @@ even if the command stayed the same.
 ### Settings
 
 The plugins read environment variables, listed in each plugin's README. Set them the usual way: in the shell that
-starts the harness (`SESSION_HOLD_DIR=/var/lib/watcher claude`), or for Claude in the `env` of its settings.
+starts the harness or, for Claude, in the `env` of its settings.
 
 ## Using with T3 Code
 
@@ -86,8 +85,8 @@ For automatic reports, [install before-after and user-report together](plugins/u
 in the Codex home of the provider that should show them.
 
 A provider instance in `~/.t3/userdata/settings.json` gives its sessions the plugins, the environment and the
-launch arguments. T3 expands neither `~` nor `$HOME` in an instance's paths and environment: write absolute paths
-(`/home/<you>/...` below).
+launch arguments. Add any variables the plugin needs to the instance's `environment` array. Use absolute paths
+(`/home/<you>/...` below) because T3 leaves `~` and `$HOME` as written.
 
 A Claude instance. With the plugins installed and disabled at user scope (above), the instance enables its own:
 
@@ -99,11 +98,8 @@ A Claude instance. With the plugins installed and disabled at user scope (above)
       "displayName": "Claude coder",
       "enabled": true,
       "config": {
-        "launchArgs": "--settings '{\"enabledPlugins\":{\"session-hold@kvokka-harness-plugins\":true}}'"
-      },
-      "environment": [
-        { "name": "SESSION_HOLD_DIR", "value": "/var/lib/watcher" }
-      ]
+        "launchArgs": "--settings '{\"enabledPlugins\":{\"gate-guard@kvokka-harness-plugins\":true}}'"
+      }
     }
   }
 }
@@ -121,10 +117,7 @@ and use it for [plugin installation and hook review](#codex).
       "enabled": true,
       "config": {
         "homePath": "/home/<you>/.t3/codex-coder"
-      },
-      "environment": [
-        { "name": "SESSION_HOLD_DIR", "value": "/var/lib/watcher" }
-      ]
+      }
     }
   }
 }

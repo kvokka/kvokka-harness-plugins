@@ -36,11 +36,6 @@
       "description": "A relentless interview about a plan, each round a form of recommended answers: the grill-me skill on decision-form."
     },
     {
-      "name": "session-hold",
-      "source": "./plugins/session-hold",
-      "description": "A watcher outside the session leaves it a note, or holds it: until released, its shell commands may only list and delete files."
-    },
-    {
       "name": "project-video",
       "source": "./plugins/project-video",
       "description": "Plan a film about a project with an agent, build it with HyperFrames and keep it current: an update renders only the scenes that changed."
