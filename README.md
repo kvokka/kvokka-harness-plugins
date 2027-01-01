@@ -8,7 +8,6 @@ marketplace and enable the ones a session needs. They also run under
 | Plugin | What |
 |---|---|
 | [before-after](plugins/before-after/README.md) | capture a terminal command or a browser scenario on two commits as local PNGs |
-| [user-report](plugins/user-report/README.md) | give a short, self-contained answer after edits in Claude Code and Codex |
 | [gate-guard](plugins/gate-guard/README.md) | the gate, a whole suite and the linter stay the gate's: an agent runs tests by a filter |
 | [decision-form](plugins/decision-form/README.md) | a form in clients that render MCP Apps. Each row shows a recommended answer and opens to the question, context and options |
 | [grill-me-gently](plugins/grill-me-gently/README.md) | the grill-me interview with each round as a decision-form |
@@ -28,7 +27,7 @@ a tool fails and names the command.
 | `uv`, Git, Chromium | [before-after](plugins/before-after/README.md#setup) | `mise use -g uv`, system Git and the skill's browser setup |
 | Bun, `uv`, FFmpeg, Git | [project-video](plugins/project-video/README.md#install) | `mise use -g bun@1.5 uv ffmpeg` and system Git |
 | `jq` | warm-worktrees, gate-guard | `mise use -g jq` |
-| `python3` | decision-form, before-after, user-report | `mise use -g python` |
+| `python3` | decision-form, before-after | `mise use -g python` |
 | `git` | warm-worktrees, gate-guard | the system's package manager (mise has no `git`) |
 
 ## Install
@@ -79,9 +78,6 @@ The plugins read environment variables, listed in each plugin's README. Set them
 starts the harness or, for Claude, in the `env` of its settings.
 
 ## Using with T3 Code
-
-For short answers with inline images, [install both plugins](plugins/user-report/README.md#install-both-plugins)
-in chat profiles. Workers with their own reporting format need only before-after.
 
 A provider instance in `~/.t3/userdata/settings.json` gives its sessions the plugins, the environment and the
 launch arguments. Add any variables the plugin needs to the instance's `environment` array. Use absolute paths

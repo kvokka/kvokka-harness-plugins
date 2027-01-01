@@ -11,11 +11,6 @@
       "description": "Capture a command or browser scenario at two Git revisions as a pair of PNGs."
     },
     {
-      "name": "user-report",
-      "source": "./plugins/user-report",
-      "description": "Include results and checks in the main reply when edits remain."
-    },
-    {
       "name": "warm-worktrees",
       "source": "./plugins/warm-worktrees",
       "description": "A subagent's worktree goes beside T3's worktrees, with a copy-on-write clone of the cargo build of the session's checkout."
