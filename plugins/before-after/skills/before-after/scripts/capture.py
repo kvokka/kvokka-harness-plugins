@@ -1,6 +1,7 @@
 """Make a local comparison without checking out a branch in the caller's worktree."""
 
 import argparse
+import filecmp
 import html
 import os
 from pathlib import Path
@@ -14,6 +15,7 @@ import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from urllib.parse import quote
 
 from ansi2html import Ansi2HTMLConverter
 from playwright.sync_api import Error, sync_playwright
@@ -200,7 +202,12 @@ def main():
     except BaseException:
         print(f"Private capture directory: {output}", file=sys.stderr)
         raise
-    print(f"Before: {output}/before.png\nAfter: {output}/after.png")
+    if filecmp.cmp(output / "before.png", output / "after.png", shallow=False):
+        print(f"Identical PNGs in {output}. Omit the pair.")
+    else:
+        for label in ("Before", "After"):
+            path = output / (label.lower() + ".png")
+            print(f"![{label}](<{quote(str(path))}>)")
     if statuses:
         print(f"Exit: {statuses[0]} -> {statuses[1]}")
     return 0

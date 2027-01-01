@@ -1,22 +1,8 @@
 {
   "hooks": {
-    "UserPromptSubmit": [{
-      "hooks": [{ "type": "command", "command": "python3 -I -B \"${CLAUDE_PLUGIN_ROOT}/hooks/report.py\"" }]
-    }],
-    "PreToolUse": [{
-      "matcher": "^(Edit|Write|MultiEdit|NotebookEdit|apply_patch|Bash)$",
-      "hooks": [{ "type": "command", "command": "python3 -I -B \"${CLAUDE_PLUGIN_ROOT}/hooks/report.py\"" }]
-    }],
     "PostToolUse": [{
       "matcher": "^(Edit|Write|MultiEdit|NotebookEdit|apply_patch|Bash)$",
-      "hooks": [{ "type": "command", "command": "python3 -I -B \"${CLAUDE_PLUGIN_ROOT}/hooks/report.py\"" }]
-    }],
-    "PostToolUseFailure": [{
-      "matcher": "^Bash$",
-      "hooks": [{ "type": "command", "command": "python3 -I -B \"${CLAUDE_PLUGIN_ROOT}/hooks/report.py\"" }]
-    }],
-    "Stop": [{
-      "hooks": [{ "type": "command", "command": "python3 -I -B \"${CLAUDE_PLUGIN_ROOT}/hooks/report.py\"" }]
+      "hooks": [{ "type": "command", "command": "python3 -I -B \"${CLAUDE_PLUGIN_ROOT}/hooks/summary.py\"" }]
     }]
   }
 }

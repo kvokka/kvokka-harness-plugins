@@ -2,12 +2,14 @@
 """Run the installed skill's command against a disposable repository."""
 
 import os
+import re
 import shutil
 import struct
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from urllib.parse import unquote
 
 CAPTURE = Path(__file__).resolve().parents[1] / "plugins/before-after/skills/before-after/scripts/before-after"
 
@@ -60,8 +62,9 @@ class BeforeAfter(unittest.TestCase):
         self.assertEqual(rest, list(status))
         images = []
         for label, line in [("Before", before), ("After", after)]:
-            key, path = line.split(": ", 1)
-            self.assertEqual(key, label)
+            match = re.fullmatch(rf"!\[{label}\]\(<(.+)>\)", line)
+            self.assertIsNotNone(match, line)
+            path = unquote(match[1])
             self.assertTrue(Path(path).is_relative_to(self.folder))
             data = Path(path).read_bytes()
             self.assertTrue(data.startswith(b"\x89PNG\r\n\x1a\n"))
@@ -84,10 +87,17 @@ class BeforeAfter(unittest.TestCase):
         self.assertEqual(struct.unpack_from(">II", before, 16), (180, 60))
         self.assertEqual(struct.unpack_from(">II", after, 16), (120, 60))
 
+    def test_identical_output_reports_no_difference_without_embedding_duplicates(self):
+        result = self.capture("terminal", "--", "python3", "-c", "print(123)")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Identical PNGs", result.stdout)
+        self.assertNotIn("![", result.stdout)
+        self.assertIn("Exit: 0 -> 0", result.stdout)
+
     def test_timeout_removes_the_worktree_and_returns_no_pair(self):
         result = self.capture("terminal", "--timeout", "1", "--", "python3", "-c", "import time; time.sleep(30)")
         self.assertNotEqual(result.returncode, 0)
-        self.assertNotIn("Before:", result.stdout)
+        self.assertNotIn("![Before]", result.stdout)
         self.assertRegex(result.stderr.lower(), "timeout|timed out")
 
     def test_copies_of_the_script_share_one_cached_environment(self):

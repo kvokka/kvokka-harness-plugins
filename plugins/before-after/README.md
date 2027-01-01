@@ -6,7 +6,7 @@ scenario and access limits. The [skill](skills/before-after/SKILL.md) loads on d
 
 ## Setup
 
-Install the plugin from the [marketplace](../../README.md#install). The host needs Git, uv and the
+Install the plugin from the [marketplace](../../README.md#install). Review the hook in Codex under `/hooks`. The host needs Python 3, Git, uv and the
 [system libraries for Chromium](https://playwright.dev/python/docs/browsers#install-system-dependencies).
 Use the executable in the installed skill directory. From that directory run
 
@@ -30,8 +30,8 @@ root of a disposable detached worktree. The caller's index, branch and uncommitt
 ```
 
 This renders the command, its combined UTF-8 stdout and stderr and its exit status. A failing command
-can be exactly what the comparison needs. A successful capture prints the pair of paths and both
-exit codes, even when a command failed. It accepts ANSI colours. It does not emulate an interactive
+can be exactly what the comparison needs. A successful capture prints two Markdown images and both
+exit codes, even when a command failed. For byte-identical PNGs it gives the directory and skips both embeds. It accepts ANSI colours. It does not emulate an interactive
 terminal. For cursor motion, screen redraws or a change in wrapping, capture a real terminal instead.
 
 ```sh
@@ -45,6 +45,17 @@ The script also replaces `{port}` in the arguments. Each revision gets a fresh b
 state, then target a visible element with `--selector` (default `body`). Choose an element that appears
 when the view is ready. For hosted UI such as GitHub comments, capture the actual rendered page directly.
 
+## Show the result
+
+Paste the two Markdown lines into the main reply, with a short caption for each. T3 loads the PNGs on
+the computer or phone. The agent only needs the paths. Keep the directory for as long as the links need to work.
+A path in a temporary directory stops working when the host removes the file.
+
+The PreToolUse hook refuses Claude's Read and Codex's image viewer for a lead agent opening the tool's
+`before.png` or `after.png` in a `before-after-*` directory. It allows other files and native helpers.
+It does not inspect shell commands. Use a helper once if someone must check the pixels before publication.
+Never share a pair when a required review could not run. Different bytes alone do not prove a fix.
+
 ## Scope and limits
 
 - Run only trusted code with synthetic data. Worktrees share Git metadata. They isolate files, not the
@@ -56,5 +67,5 @@ when the view is ready. For hosted UI such as GitHub comments, capture the actua
 - `--timeout` sets seconds per command, server startup or browser action (default 30). Keep combined
   output within 64 KiB and the selected element within 8192 pixels in height. A capture error reports
   the private temporary directory for diagnosis.
-- Review both images before sharing. The tool leaves the PNGs in a private temporary directory outside
+- The tool leaves the PNGs in a private temporary directory outside
   the worktrees. It never commits, pushes, posts a comment or modifies a pull request.

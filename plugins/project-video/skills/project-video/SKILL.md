@@ -5,24 +5,32 @@ description: Plan a video about a project with the user, build it with HyperFram
 
 # Project video
 
-HyperFrames' skills own the craft: read `hyperframes` first, then only the references that a step below names. If it is
-not installed, stop and show the user the [install commands](../../README.md#install). This file owns the order, the
-stops and the facts. Where the two differ, follow this file.
-
 ## Start
+
+For a rebuild alone, inspect the film's `facts` and `package.json`, then run `bun ci` and `bun run update` there.
+Skip the guides. For a new film or an edit, do this **before changing files**:
+
+1. Set `plugin` to the absolute directory two levels above the directory of this SKILL.md. Run
+   `uv run --no-project --no-config --python '>=3.11' python -B "$plugin/prepare.py"`.
+   On failure stop, report the error and the [setup](../../README.md#install) needed to retry. Never install or
+   enable another plugin, switch profiles or restart the session.
+2. Read the printed file first. Its parent holds `references/` (all short guide names below) and `assets/`.
+   Resolve each relative path from its guide. Read only what the current step needs. For a skill such as
+   `/hyperframes-registry`, `/media-use` or `/hyperframes-cli`, open the sibling directory's `SKILL.md` on demand.
+   Keep the cache read-only. This file sets the order, stops, commands and facts wherever the guides differ.
 
 The film's source lives in `video/` at the root of the project, unless the project's own instructions name another place.
 Several films get `video/<name>/` each. Its `README.md` says what each file is for.
 
-An existing film: read its `README.md`, `DECISIONS.md` and `STORYBOARD.md`, change what was asked, then go on from step 6.
+For an existing film, read its `README.md`, `DECISIONS.md`, `STORYBOARD.md`, `facts` and `package.json`. Run `bun ci`
+with its own lock, change what was asked, then go on from step 6.
 A new one: copy `starter/` from this directory there. Replace `COMMIT` in its `package.json` with the output of
 `git ls-remote https://github.com/kvokka/kvokka-harness-plugins HEAD | cut -f1`, then run `bun ci`. The copy belongs to
 the project; its two scenes only show the parts and are yours to replace.
 
 Run every `npx hyperframes <command>` of their skills as `bun run --silent hyperframes <command>` in that directory. The user
 names that command here: it is the project's own release with usage data turned off. So skip their launcher, usage notes
-and `feedback`, and offer no desktop app, sign-in or paid voice. In a film somebody else sent, read `facts` and
-`package.json` before you run anything.
+and `feedback`, and offer no desktop app, sign-in or paid voice.
 
 The host has Bun and no Node.js: run every `node <script>` of their skills as `bun --bun <script>`.
 

@@ -19,8 +19,8 @@ the last film stays.
 ## Change what it shows
 
 Ask Claude Code or Codex. The agent needs the plugin
-[project-video](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/project-video#install) with the skills
-of HyperFrames. An agent that does not have them stops here and gives the user that link.
+[project-video](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/project-video#install).
+It reads the HyperFrames guides on demand. An agent without project-video stops here and gives the user that link.
 
 ## What is here
 

@@ -11,28 +11,30 @@ The host needs [Bun](https://bun.sh) 1.5, [uv](https://docs.astral.sh/uv/), FFmp
 tested on Linux. HyperFrames downloads its own Chrome, except on Linux arm64: there, point `HYPERFRAMES_BROWSER_PATH` at a
 `chrome-headless-shell` or Chromium.
 
-Few projects need a film, and HyperFrames' skills add their descriptions to every session that has them. So install both
-for the one project.
-
-Claude Code installs HyperFrames' skills along with the plugin. In the project:
+Install just `project-video` in the client you use. In Claude Code:
 
 ```sh
 claude plugin marketplace add kvokka/kvokka-harness-plugins
-claude plugin install --scope project project-video@kvokka-harness-plugins
+claude plugin install --scope user project-video@kvokka-harness-plugins
 ```
 
-Codex does not install dependencies, so add their marketplace too. Give the film's sessions a `CODEX_HOME` of their own to
-keep the skills out of the others:
+In Codex:
 
 ```sh
-export CODEX_HOME=~/.codex-video
-mkdir -p "$CODEX_HOME"
-codex login
 codex plugin marketplace add kvokka/kvokka-harness-plugins
 codex plugin add project-video@kvokka-harness-plugins
-codex plugin marketplace add heygen-com/hyperframes --ref v0.10.81 --sparse .agents --sparse .codex-plugin --sparse skills
-codex plugin add hyperframes@hyperframes
 ```
+
+For an upgrade in Claude Code, run `claude plugin marketplace update kvokka-harness-plugins` and
+`claude plugin update project-video@kvokka-harness-plugins`. In each Codex home, run
+`codex plugin marketplace upgrade kvokka-harness-plugins` and repeat the Codex add command. Check that the installed plugin has `prepare.py` before disabling a separate HyperFrames
+plugin. Start a new session after installation. Only `project-video:project-video` should appear for video.
+
+When you ask for a new film or an edit, the skill checks the tools and downloads the [guides](#hyperframes) from
+GitHub into `~/.cache/project-video/<commit>/`. The agent reads the main guide and opens the others as needed in
+the same session. Other sessions reuse the files without loading their descriptions. If GitHub is unreachable on
+first use, restore access and retry. For a damaged cache, move that commit's directory aside and retry.
+The film stays untouched on preparation errors. Tested on Linux arm64 with Claude Code 2.1.358 and Codex 0.180.0.
 
 ## The film in your repository
 
@@ -241,15 +243,12 @@ of the site to it.
 | | |
 |---|---|
 | Repository | https://github.com/heygen-com/hyperframes |
-| Release | v0.10.81, commit `c2ec3b856c6d822a892b0734c713e5dbca4a4605` |
+| Release | Tag and commit in [pyproject.toml](pyproject.toml) |
 | Licence | Apache-2.0 |
-| Used | the skills `hyperframes`, `hyperframes-cli`, `hyperframes-registry` and `media-use`, and the npm package `hyperframes` |
+| Used | The `skills/` tree and the npm package `hyperframes` |
 
-Nothing of it is copied here. The skills and the npm package must be the same release. To move to another one, change
-`ref` and `sha` in [the Claude marketplace](../../.claude-plugin/marketplace.json), the version in the starter's
-`package.json` (then `bun install --lockfile-only` there) and the two versions in this README. To use a fork, change
-`url` in the same marketplace entry and the repository in the Codex command, and put the fork's package in the
-starter's `package.json`. A film keeps its release until its own `package.json` changes.
+Update the tag and commit together with the [starter](skills/project-video/starter/package.json) dependency.
+Run `bun install --lockfile-only` in the starter. A film keeps its release until its own `package.json` changes.
 
 The film's commands set `DO_NOT_TRACK=1`: HyperFrames then sends no usage data and no feedback, even when asked to.
 
