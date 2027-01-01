@@ -5,8 +5,5 @@
   "author": {
     "name": "kvokka"
   },
-  "license": "MIT",
-  "dependencies": [
-    "hyperframes"
-  ]
+  "license": "MIT"
 }

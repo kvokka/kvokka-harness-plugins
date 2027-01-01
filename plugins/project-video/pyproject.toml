@@ -15,3 +15,7 @@ build-backend = "uv_build"
 
 [tool.uv.build-backend]
 module-root = ""
+
+[tool.project-video.hyperframes]
+ref = "v0.10.81"
+sha = "c2ec3b856c6d822a892b0734c713e5dbca4a4605"

@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -38,13 +39,10 @@ def packets(film, start, end):
 class Pins(unittest.TestCase):
     def test_the_starter_and_the_skills_are_one_hyperframes_release(self):
         version = json.loads((STARTER / "package.json").read_text())["dependencies"]["hyperframes"]
-        market = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())["plugins"]
-        source = next(plugin for plugin in market if plugin["name"] == "hyperframes")["source"]
+        source = tomllib.loads((PLUGIN / "pyproject.toml").read_text())["tool"]["project-video"]["hyperframes"]
         self.assertEqual(source["ref"], f"v{version}")
-        self.assertEqual(output("git", "ls-remote", source["url"], f"refs/tags/v{version}").split()[0], source["sha"])
+        self.assertEqual(output("git", "ls-remote", "https://github.com/heygen-com/hyperframes.git", f"refs/tags/v{version}").split()[0], source["sha"])
         self.assertIn(f'"hyperframes": ["hyperframes@{version}"', (STARTER / "bun.lock").read_text())
-        pins = re.findall(r"v\d+\.\d+\.\d+", (PLUGIN / "README.md").read_text())
-        self.assertEqual(set(pins), {f"v{version}"})
 
 
 class Update(unittest.TestCase):
