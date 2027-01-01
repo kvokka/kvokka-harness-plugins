@@ -1,7 +1,0 @@
-{
-  "hooks": {
-    "Stop": [{ "hooks": [{ "type": "command", "command": "cd \"${CLAUDE_PLUGIN_ROOT}\" && exec bun hooks/report.mjs" }] }],
-    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "cd \"${CLAUDE_PLUGIN_ROOT}\" && exec bun hooks/report.mjs" }] }],
-    "PreToolUse": [{ "hooks": [{ "type": "command", "command": "cd \"${CLAUDE_PLUGIN_ROOT}\" && exec bun hooks/report.mjs" }] }]
-  }
-}

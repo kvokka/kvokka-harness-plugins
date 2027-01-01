@@ -28,7 +28,6 @@
     "plugins/gate-guard": { "component": "gate-guard" },
     "plugins/grill-me-gently": { "component": "grill-me-gently" },
     "plugins/project-video": { "component": "project-video" },
-    "plugins/user-report": { "component": "user-report" },
     "plugins/warm-worktrees": { "component": "warm-worktrees" }
   }
 }

@@ -1,0 +1,8 @@
+{
+  "hooks": {
+    "PreToolUse": [{
+      "matcher": "^(Read|view_image|ViewImage)$",
+      "hooks": [{ "type": "command", "command": "python3 -I -B \"${CLAUDE_PLUGIN_ROOT}/hooks/images.py\"" }]
+    }]
+  }
+}

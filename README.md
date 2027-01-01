@@ -8,7 +8,6 @@ marketplace and enable the ones a session needs. They also run under
 | Plugin | What |
 |---|---|
 | [before-after](plugins/before-after/README.md) | capture a terminal command or a browser scenario on two commits as local PNGs |
-| [user-report](plugins/user-report/README.md) | a T3 Code fork chooses when to report and runs comparisons with [before-after](plugins/user-report/README.md#install-both-plugins) |
 | [gate-guard](plugins/gate-guard/README.md) | the gate, a whole suite and the linter stay the gate's: an agent runs tests by a filter |
 | [decision-form](plugins/decision-form/README.md) | a form in clients that render MCP Apps. Each row shows a recommended answer and opens to the question, context and options |
 | [grill-me-gently](plugins/grill-me-gently/README.md) | the grill-me interview with each round as a decision-form |
@@ -26,10 +25,9 @@ a tool fails and names the command.
 | Tool | Used by | Install |
 |---|---|---|
 | `uv`, Git, Chromium | [before-after](plugins/before-after/README.md#setup) | `mise use -g uv`, system Git and the skill's browser setup |
-| Bun, T3 Code | user-report | `mise use -g bun@1.5` and the [T3 CLI](https://github.com/pingdotgg/t3code) |
 | Bun, `uv`, FFmpeg, Git | [project-video](plugins/project-video/README.md#install) | `mise use -g bun@1.5 uv ffmpeg` and system Git |
 | `jq` | warm-worktrees, gate-guard | `mise use -g jq` |
-| `python3` | decision-form | `mise use -g python` |
+| `python3` | decision-form, before-after | `mise use -g python` |
 | `git` | warm-worktrees, gate-guard | the system's package manager (mise has no `git`) |
 
 ## Install
@@ -80,9 +78,6 @@ The plugins read environment variables, listed in each plugin's README. Set them
 starts the harness or, for Claude, in the `env` of its settings.
 
 ## Using with T3 Code
-
-For automatic reports, [install before-after and user-report together](plugins/user-report/README.md#install-both-plugins)
-in the Codex home of the provider that should show them.
 
 A provider instance in `~/.t3/userdata/settings.json` gives its sessions the plugins, the environment and the
 launch arguments. Add any variables the plugin needs to the instance's `environment` array. Use absolute paths
