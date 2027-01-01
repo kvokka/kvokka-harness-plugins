@@ -21,3 +21,8 @@ Use the real interface for interactive terminals and rendered GitHub comments.
 
 Check both PNGs and exit codes. Report the result and paths. Keep private diagnostics local.
 Publication needs separate authority. When delegated, return the pair to the caller.
+
+For a change report, show the same visible state before and after with short captions in the user's language.
+Reuse a reviewed pair for the same revisions and scenario. Quote plain command output in code blocks.
+If the change is still uncommitted, use a verified live comparison where allowed or say what could not be shown.
+Never create a commit for a screenshot alone. Give the main agent the evidence once, without a separate user report.
